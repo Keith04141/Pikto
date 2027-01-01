@@ -573,7 +573,7 @@
           }
         }, JOIN_TIMEOUT_MS);
 
-        const conn = peer.connect('pikto-' + code, { reliable: true });
+        const conn = peer.connect('piktohkroom-' + code, { reliable: true });
         hostConn = conn;
 
         conn.on('open', () => {
@@ -668,7 +668,7 @@
             setConnBadge('本機同步', 'err');
             return;
           }
-          peer = new Peer('pikto-' + roomCode, PEER_CONFIG);
+          peer = new Peer('piktohkroom-' + roomCode, PEER_CONFIG);
 
           connectTimer = setTimeout(() => {
             if (peer && !peer.open) {
