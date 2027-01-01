@@ -20,6 +20,7 @@
       overflow-x: hidden;
     }
     .hidden { display: none !important; pointer-events: none !important; }
+
     .neo-card {
       background: #ffffff;
       border: 3.5px solid #1e293b;
@@ -32,8 +33,17 @@
       box-shadow: 5px 6px 0 #1e293b;
       transition: transform 0.08s ease, box-shadow 0.08s ease;
     }
-    .neo-btn:active { transform: translate(3px, 4px); box-shadow: 2px 2px 0 #1e293b; }
-    .neo-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: 5px 6px 0 #64748b; }
+    .neo-btn:active {
+      transform: translate(3px, 4px);
+      box-shadow: 2px 2px 0 #1e293b;
+    }
+    .neo-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: 5px 6px 0 #64748b;
+    }
+
     input, textarea, select {
       background-color: #1e293b !important;
       color: #ffffff !important;
@@ -41,20 +51,42 @@
       border-radius: 18px;
       outline: none;
     }
-    input::placeholder, textarea::placeholder { color: #94a3b8 !important; }
+    input::placeholder, textarea::placeholder {
+      color: #94a3b8 !important;
+    }
+
     .color-swatch {
-      width: 40px; height: 40px; border-radius: 9999px;
-      border: 3px solid #1e293b; cursor: pointer; transition: transform 0.1s ease;
+      width: 40px;
+      height: 40px;
+      border-radius: 9999px;
+      border: 3px solid #1e293b;
+      cursor: pointer;
+      transition: transform 0.1s ease;
     }
-    .color-swatch.selected { box-shadow: 0 0 0 3px #ffffff, 0 0 0 6px #1e293b; transform: scale(1.06); }
+    .color-swatch.selected {
+      box-shadow: 0 0 0 3px #ffffff, 0 0 0 6px #1e293b;
+      transform: scale(1.06);
+    }
+
     canvas.draw-pad {
-      touch-action: none; background: #ffffff;
-      border: 3.5px solid #1e293b; border-radius: 22px;
-      box-shadow: 5px 6px 0 #1e293b; width: 100%; aspect-ratio: 1 / 1; display: block;
+      touch-action: none;
+      background: #ffffff;
+      border: 3.5px solid #1e293b;
+      border-radius: 22px;
+      box-shadow: 5px 6px 0 #1e293b;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: block;
     }
+
     #guess-toast {
-      position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
-      z-index: 9999; max-width: calc(100vw - 32px); width: 360px;
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      max-width: calc(100vw - 32px);
+      width: 360px;
     }
   </style>
 </head>
@@ -67,20 +99,44 @@
   <div id="app" class="w-full max-w-md mx-auto min-w-0 px-4 py-4 space-y-4 overflow-x-hidden">
     <header class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-11 h-11 rounded-2xl bg-[#ff6b6b] border-[3px] border-slate-800 shadow-[3px_3px_0_#1e293b] flex items-center justify-center text-white font-black text-xl flex-shrink-0">P</div>
+        <div class="w-11 h-11 rounded-2xl bg-[#ff6b6b] border-[3px] border-slate-800 shadow-[3px_3px_0_#1e293b] flex items-center justify-center text-white font-black text-xl flex-shrink-0">
+          P
+        </div>
         <div class="min-w-0">
-          <div class="text-xl font-black leading-tight text-slate-900 truncate">極簡畫家 <span class="text-[#ff6b6b]">Pikto</span></div>
-          <div id="conn-subtitle" class="text-xs font-bold text-slate-500 truncate">連線準備中（直線與圓形的腦洞對決）</div>
+          <div class="text-xl font-black leading-tight text-slate-900 truncate">
+            極簡畫家 <span class="text-[#ff6b6b]">Pikto</span>
+          </div>
+          <div id="conn-subtitle" class="text-xs font-bold text-slate-500 truncate">
+            連線準備中（直線與圓形的腦洞對決）
+          </div>
         </div>
       </div>
-      <div id="conn-badge" class="text-[11px] font-black px-2.5 py-1 rounded-full border-2 border-slate-800 bg-white text-slate-800 flex-shrink-0">未連線</div>
+      <div id="conn-badge" class="text-[11px] font-black px-2.5 py-1 rounded-full border-2 border-slate-800 bg-white text-slate-800 flex-shrink-0">
+        未連線
+      </div>
     </header>
 
-    <!-- HOME -->
+    <!-- RECONNECT BANNER -->
+    <div id="reconnect-banner" class="hidden neo-card bg-amber-50 border-amber-500 px-4 py-2.5 flex items-center justify-between gap-2">
+      <span id="reconnect-text" class="text-xs font-black text-amber-900 truncate">連線已中斷，請重新連線</span>
+      <button id="btn-manual-reconnect" type="button" class="px-3 py-1.5 rounded-xl border-2 border-slate-800 bg-amber-300 text-slate-950 text-xs font-black flex-shrink-0">
+        重新連線
+      </button>
+    </div>
+
+    <!-- HOME VIEW -->
     <section id="view-home" class="space-y-4 min-w-0">
       <div class="neo-card p-5 text-center space-y-3">
         <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-sky-100 border-2 border-slate-800 text-xs font-black text-slate-800">
           <span>🎨</span> 3–11 人派對連線
+        </div>
+        <div class="flex justify-center py-1">
+          <svg width="132" height="72" viewBox="0 0 132 72" fill="none" aria-hidden="true">
+            <circle cx="48" cy="36" r="24" fill="#fef08a" stroke="#1e293b" stroke-width="4.5" />
+            <circle cx="92" cy="43" r="16" stroke="#2dd4bf" stroke-width="5" />
+            <line x1="25" y1="53" x2="103" y2="15" stroke="#ff6b6b" stroke-width="5.5" stroke-linecap="round" />
+            <line x1="72" y1="59" x2="115" y2="59" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round" />
+          </svg>
         </div>
         <div class="space-y-1">
           <h2 class="text-2xl font-black text-slate-900">用最少筆畫贏得猜題！</h2>
@@ -103,21 +159,30 @@
       </div>
 
       <div class="pr-1.5 pb-1.5">
-        <button id="btn-create-room" type="button" class="neo-btn w-full py-4 bg-[#ff6b6b] text-white font-black text-lg tracking-wide">建立新房間（當房主）</button>
+        <button id="btn-create-room" type="button" class="neo-btn w-full py-4 bg-[#ff6b6b] text-white font-black text-lg tracking-wide">
+          建立新房間（當房主）
+        </button>
       </div>
 
       <div class="neo-card p-4 space-y-2.5 min-w-0">
         <label for="input-room-code" class="block text-sm font-black text-slate-800">或輸入 4 碼房號加入</label>
         <div class="flex items-stretch gap-2.5 min-w-0">
           <input id="input-room-code" type="text" maxlength="4" inputmode="numeric" placeholder="例如：1234" class="flex-1 min-w-0 px-3 py-3 text-base font-black tracking-[0.2em] text-center uppercase" />
-          <button id="btn-join-room" type="button" class="neo-btn px-6 bg-[#20c997] text-white font-black text-base flex-shrink-0">加入</button>
+          <button id="btn-join-room" type="button" class="neo-btn px-6 bg-[#20c997] text-white font-black text-base flex-shrink-0">
+            加入
+          </button>
         </div>
       </div>
 
-      <div id="home-error" class="hidden neo-card bg-rose-50 border-rose-600 px-4 py-3 text-xs font-black text-rose-700 text-center"></div>
+      <div id="home-error" class="hidden neo-card bg-rose-50 border-rose-600 px-4 py-3 text-xs font-black text-rose-700 text-center space-y-2">
+        <div id="home-error-text"></div>
+        <button id="btn-home-retry" type="button" class="hidden px-4 py-1.5 rounded-xl border-2 border-slate-800 bg-white text-slate-900 text-xs font-black">
+          重試連線
+        </button>
+      </div>
     </section>
 
-    <!-- LOBBY -->
+    <!-- LOBBY VIEW -->
     <section id="view-lobby" class="hidden space-y-4 min-w-0">
       <div class="neo-card p-5 text-center space-y-2">
         <div class="text-xs font-black text-slate-500">房號（可掃 QR Code 加入）</div>
@@ -125,10 +190,12 @@
         <div id="qrcode" class="flex justify-center pt-2"></div>
         <div class="text-xs font-bold text-slate-500 pt-1">支援 3–11 人遊玩（目前 <span id="lobby-player-count">0</span> 人）</div>
       </div>
+
       <div class="neo-card p-4 space-y-2.5">
         <div class="text-sm font-black text-slate-900">玩家名單</div>
         <ul id="lobby-players" class="space-y-2 text-sm"></ul>
       </div>
+
       <div id="host-settings-panel" class="hidden neo-card p-4 space-y-3">
         <div class="text-sm font-black text-slate-900">房主遊戲設定</div>
         <div>
@@ -147,35 +214,44 @@
           </select>
         </div>
         <div class="pr-1.5 pb-1.5 pt-1">
-          <button id="btn-start-game" type="button" class="neo-btn w-full py-3.5 bg-[#20c997] text-white font-black text-base">開始遊戲</button>
+          <button id="btn-start-game" type="button" class="neo-btn w-full py-3.5 bg-[#20c997] text-white font-black text-base">
+            開始遊戲
+          </button>
         </div>
         <p id="lobby-error" class="hidden text-xs font-black text-rose-600 text-center"></p>
       </div>
-      <div id="guest-wait-lobby" class="hidden neo-card p-4 text-center text-sm font-black text-slate-700">等待房主開始遊戲…</div>
+
+      <div id="guest-wait-lobby" class="hidden neo-card p-4 text-center text-sm font-black text-slate-700">
+        等待房主開始遊戲…
+      </div>
     </section>
 
-    <!-- PROMPT -->
+    <!-- PROMPT VIEW -->
     <section id="view-prompt" class="hidden space-y-4">
       <div class="neo-card p-4 text-center space-y-1.5">
         <div class="text-xs font-black text-slate-500">第 <span id="prompt-round-num">1</span> 回合・出題階段</div>
         <div class="text-sm font-black text-slate-800">估題者：<span id="prompt-guesser-name" class="text-sky-600"></span></div>
         <div class="text-sm font-black text-slate-800">出題者：<span id="prompt-setter-name" class="text-[#ff6b6b]"></span></div>
       </div>
+
       <div id="setter-prompt-box" class="hidden neo-card p-4 space-y-3">
         <label for="input-custom-word" class="block text-sm font-black text-slate-900">請輸入本回合題目（1 至 10 個中文字）</label>
         <input id="input-custom-word" type="text" maxlength="10" placeholder="例如：長頸鹿、香港電車" class="w-full px-4 py-3 text-base font-bold" />
         <div id="word-validation-msg" class="text-xs font-bold text-slate-500">目前字數：0 / 10（僅限中文字）</div>
         <div class="pr-1.5 pb-1.5">
-          <button id="btn-submit-word" type="button" class="neo-btn w-full py-3.5 bg-amber-400 text-slate-950 font-black text-base" disabled>確定出題並開始作畫</button>
+          <button id="btn-submit-word" type="button" class="neo-btn w-full py-3.5 bg-amber-400 text-slate-950 font-black text-base" disabled>
+            確定出題並開始作畫
+          </button>
         </div>
       </div>
+
       <div id="non-setter-prompt-wait" class="hidden neo-card p-6 text-center space-y-2">
         <div class="text-lg font-black text-slate-900">等待出題者輸入題目…</div>
         <div class="text-xs font-bold text-slate-500">出題完成後，畫家將同步開始作畫</div>
       </div>
     </section>
 
-    <!-- DRAW -->
+    <!-- DRAW VIEW -->
     <section id="view-draw" class="hidden space-y-3">
       <div class="neo-card p-3.5 flex items-center justify-between gap-2">
         <div class="min-w-0">
@@ -187,11 +263,13 @@
           <div id="draw-timer" class="text-2xl font-black text-rose-600">--</div>
         </div>
       </div>
+
       <div id="draw-guesser-wait" class="hidden neo-card p-6 text-center space-y-2">
         <div class="text-xl font-black text-slate-900">你是本回合的估題者</div>
         <div class="text-sm font-bold text-slate-600">請稍候，畫家們正在努力作畫中…</div>
         <div class="text-xs font-black text-slate-500 pt-2">已完成：<span id="wait-done-count">0</span> / <span id="wait-total-drawers">0</span></div>
       </div>
+
       <div id="draw-canvas-area" class="hidden space-y-3">
         <canvas id="draw-canvas" width="600" height="600" class="draw-pad"></canvas>
         <div class="grid grid-cols-4 gap-2 text-xs font-black">
@@ -205,7 +283,9 @@
           <span>筆畫數：<span id="stroke-count" class="text-slate-900">0</span></span>
         </div>
         <div class="pr-1.5 pb-1.5">
-          <button id="btn-submit-drawing" type="button" class="neo-btn w-full py-3.5 bg-[#20c997] text-white font-black text-base">送出作品</button>
+          <button id="btn-submit-drawing" type="button" class="neo-btn w-full py-3.5 bg-[#20c997] text-white font-black text-base">
+            送出作品
+          </button>
         </div>
         <div id="draw-submitted-banner" class="hidden neo-card bg-emerald-50 p-3 text-center text-sm font-black text-emerald-800">
           作品已送出！等待其他畫家完成（<span id="draw-done-count">0</span>/<span id="draw-total-drawers">0</span>）
@@ -213,17 +293,24 @@
       </div>
     </section>
 
-    <!-- REVEAL -->
+    <!-- REVEAL VIEW -->
     <section id="view-reveal" class="hidden space-y-3">
       <div class="neo-card p-3 flex items-center justify-between">
-        <div class="text-xs font-black text-slate-700">揭曉進度：<span id="reveal-progress" class="text-slate-900">1 / 1</span></div>
-        <div id="reveal-status-pill" class="text-[11px] font-black px-3 py-0.5 rounded-full border-2 border-slate-800 bg-amber-300 text-slate-900">目前猜題中</div>
+        <div class="text-xs font-black text-slate-700">
+          揭曉進度：<span id="reveal-progress" class="text-slate-900">1 / 1</span>
+        </div>
+        <div id="reveal-status-pill" class="text-[11px] font-black px-3 py-0.5 rounded-full border-2 border-slate-800 bg-amber-300 text-slate-900">
+          目前猜題中
+        </div>
       </div>
+
       <canvas id="reveal-canvas" width="600" height="600" class="draw-pad"></canvas>
+
       <div class="flex items-center justify-between text-xs font-black text-slate-800 px-1">
         <span>畫家：<span id="reveal-drawer-name">---</span></span>
         <span>筆畫數：<span id="reveal-stroke-count">0</span></span>
       </div>
+
       <div id="reveal-review-bar" class="hidden space-y-2">
         <div class="flex items-center gap-2">
           <button id="btn-prev-drawing" type="button" class="neo-btn flex-1 py-2 bg-white text-xs font-black">← 上一張</button>
@@ -231,463 +318,927 @@
         </div>
         <div id="reveal-thumbs" class="flex gap-2 overflow-x-auto pb-1"></div>
       </div>
+
       <div id="latest-guess-box" class="hidden neo-card bg-amber-100 p-3 text-center">
         <div class="text-[11px] font-black text-amber-900">估題者最新猜答</div>
         <div id="latest-guess-text" class="text-lg font-black text-slate-900"></div>
       </div>
+
       <div id="guesser-input-panel" class="hidden neo-card p-3.5 space-y-2.5">
         <input id="input-guess" type="text" maxlength="10" placeholder="輸入你的猜測…" class="w-full px-4 py-3 text-base font-bold min-w-0" />
         <div class="pr-1.5 pb-1.5">
           <button id="btn-submit-guess" type="button" class="neo-btn w-full py-3 bg-sky-400 text-slate-950 font-black text-sm">送出猜答</button>
         </div>
       </div>
+
       <div id="judge-panel" class="hidden grid grid-cols-2 gap-2.5">
-        <div class="pr-1 pb-1"><button id="btn-judge-correct" type="button" class="neo-btn w-full py-3 bg-[#20c997] text-white font-black text-sm">猜對！(+2/+1)</button></div>
-        <div class="pr-1 pb-1"><button id="btn-judge-wrong" type="button" class="neo-btn w-full py-3 bg-[#ff6b6b] text-white font-black text-sm">猜錯／下一張</button></div>
+        <div class="pr-1 pb-1">
+          <button id="btn-judge-correct" type="button" class="neo-btn w-full py-3 bg-[#20c997] text-white font-black text-sm">猜對！(+2/+1)</button>
+        </div>
+        <div class="pr-1 pb-1">
+          <button id="btn-judge-wrong" type="button" class="neo-btn w-full py-3 bg-[#ff6b6b] text-white font-black text-sm">猜錯／下一張</button>
+        </div>
       </div>
     </section>
 
-    <!-- SUMMARY -->
+    <!-- SUMMARY VIEW -->
     <section id="view-summary" class="hidden space-y-4">
       <div class="neo-card p-4 text-center space-y-1">
         <div id="summary-result-title" class="text-xl font-black text-slate-900">本回合結束</div>
         <div class="text-sm font-black text-slate-700">正確答案：<span id="summary-word" class="text-emerald-700 text-lg"></span></div>
       </div>
       <div id="summary-gallery" class="grid grid-cols-2 gap-3"></div>
-      <div class="pr-1.5 pb-1.5"><button id="btn-next-round" type="button" class="hidden neo-btn w-full py-3.5 bg-[#20c997] text-white font-black text-base">進入下一回合</button></div>
+      <div class="pr-1.5 pb-1.5">
+        <button id="btn-next-round" type="button" class="hidden neo-btn w-full py-3.5 bg-[#20c997] text-white font-black text-base">
+          進入下一回合
+        </button>
+      </div>
       <div id="summary-wait-host" class="hidden neo-card p-3 text-center text-sm font-black text-slate-600">等待房主進入下一回合…</div>
     </section>
 
-    <!-- FINAL -->
+    <!-- FINAL VIEW -->
     <section id="view-final" class="hidden space-y-4">
-      <div class="neo-card p-4 text-center"><h2 class="text-2xl font-black text-slate-900">最終排行榜</h2></div>
+      <div class="neo-card p-4 text-center">
+        <h2 class="text-2xl font-black text-slate-900">最終排行榜</h2>
+      </div>
       <div id="final-leaderboard" class="space-y-2.5"></div>
-      <div class="pr-1.5 pb-1.5"><button id="btn-back-lobby" type="button" class="hidden neo-btn w-full py-3.5 bg-sky-400 text-slate-950 font-black text-base">回到大廳再玩一局</button></div>
+      <div class="pr-1.5 pb-1.5">
+        <button id="btn-back-lobby" type="button" class="hidden neo-btn w-full py-3.5 bg-sky-400 text-slate-950 font-black text-base">
+          回到大廳再玩一局
+        </button>
+      </div>
     </section>
   </div>
 
-  <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js';
-    import { getDatabase, ref, set, push, onValue, onChildAdded, off } from 'https://www.gstatic.com/firebasejs/10.13.2/firebase-database.js';
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
 
-    // 填入你的 Firebase Realtime Database 設定即可啟用跨網穩定連線
-    const FIREBASE_CONFIG = {
-      // apiKey: "...",
-      // authDomain: "...",
-      // databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
-      // projectId: "..."
-    };
+      const AVATAR_COLORS = [
+        '#ff6b6b', '#20c997', '#fab005', '#4c6ef5',
+        '#9775fa', '#f06595', '#15aabf', '#20e3b2',
+        '#fd7e14', '#82c91e', '#e03131'
+      ];
 
-    const $ = (id) => document.getElementById(id);
-    const AVATAR_COLORS = ['#ff6b6b','#20c997','#fab005','#4c6ef5','#9775fa','#f06595','#15aabf','#20e3b2','#fd7e14','#82c91e','#e03131'];
+      // PeerJS / WebRTC ICE 設定（STUN + 可自行填入 TURN）
+      const PEER_CONFIG = {
+        debug: 1,
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:stun.cloudflare.com:3478' }
+            // 若 4G/5G 仍無法直連，可在此補上 TURN 伺服器：
+            // { urls: 'turn:YOUR_TURN_HOST:3478', username: 'USER', credential: 'PASS' }
+          ],
+          iceCandidatePoolSize: 4
+        }
+      };
 
-    let selectedColor = AVATAR_COLORS[0];
-    let myId = sessionStorage.getItem('pikto_myId') || ('p_' + Math.random().toString(36).slice(2, 9));
-    sessionStorage.setItem('pikto_myId', myId);
+      const HOST_OPEN_TIMEOUT_MS = 10000;
+      const JOIN_TIMEOUT_MS = 8000;
+      const MAX_RECONNECT_ATTEMPTS = 3;
 
-    let myName = '';
-    let isHost = false;
-    let roomCode = '';
-    let db = null;
-    let roomStateRef = null;
-    let roomEventsRef = null;
-    let seenEventKeys = new Set();
-    let bc = null;
+      let selectedColor = AVATAR_COLORS[0];
+      let myId = sessionStorage.getItem('pikto_myId') || ('p_' + Math.random().toString(36).slice(2, 9));
+      sessionStorage.setItem('pikto_myId', myId);
+      let myName = '';
+      let isHost = false;
+      let roomCode = '';
+      let peer = null;
+      let conns = [];
+      let hostConn = null;
+      let bc = null;
 
-    let state = {
-      phase: 'home', players: [], settings: { rounds: 1, timer: 0 },
-      roundIndex: 0, totalRounds: 1, guesserId: null, setterId: null,
-      word: '', drawings: [], revealIndex: 0, viewIndex: 0,
-      lastGuess: '', lastGuessSeq: 0, winnerId: null, timerLeft: 0, urgentTriggered: false
-    };
+      let connectTimer = null;
+      let reconnectTimer = null;
+      let reconnectAttempts = 0;
+      let lastAction = null; // 'create' | 'join'
 
-    let timerInterval = null;
-    let currentTool = 'line';
-    let myStrokes = [];
-    let isDrawing = false;
-    let startPt = null;
-    let mySubmitted = false;
+      let state = {
+        phase: 'home',
+        players: [],
+        settings: { rounds: 1, timer: 0 },
+        roundIndex: 0,
+        totalRounds: 1,
+        guesserId: null,
+        setterId: null,
+        word: '',
+        drawings: [],
+        revealIndex: 0,
+        viewIndex: 0,
+        lastGuess: '',
+        lastGuessSeq: 0,
+        winnerId: null,
+        timerLeft: 0,
+        urgentTriggered: false
+      };
 
-    if (FIREBASE_CONFIG.databaseURL) {
-      const app = initializeApp(FIREBASE_CONFIG);
-      db = getDatabase(app);
-    }
+      let timerInterval = null;
+      let currentTool = 'line';
+      let myStrokes = [];
+      let isDrawing = false;
+      let startPt = null;
+      let mySubmitted = false;
 
-    function showHomeError(msg) { const el = $('home-error'); el.textContent = msg; el.classList.remove('hidden'); }
-    function clearHomeError() { $('home-error').classList.add('hidden'); $('home-error').textContent = ''; }
-    function setConnBadge(text, mode) {
-      const b = $('conn-badge');
-      const map = { ok: 'bg-emerald-200 text-slate-900', busy: 'bg-amber-200 text-slate-900', err: 'bg-rose-200 text-rose-900', idle: 'bg-white text-slate-800' };
-      b.textContent = text;
-      b.className = 'text-[11px] font-black px-2.5 py-1 rounded-full border-2 border-slate-800 flex-shrink-0 ' + (map[mode] || map.idle);
-    }
-    function renderColorPicker() {
-      $('color-picker').innerHTML = AVATAR_COLORS.map((c, i) =>
-        `<button type="button" data-color="${c}" class="color-swatch ${c === selectedColor ? 'selected' : ''}" style="background:${c}"></button>`
-      ).join('');
-      $('color-picker').querySelectorAll('.color-swatch').forEach(btn => {
-        btn.addEventListener('click', () => { selectedColor = btn.dataset.color; renderColorPicker(); });
+      function clearTimers() {
+        if (connectTimer) { clearTimeout(connectTimer); connectTimer = null; }
+        if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+      }
+
+      function showHomeError(msg, showRetry = false) {
+        const el = $('home-error');
+        $('home-error-text').textContent = msg;
+        $('btn-home-retry').classList.toggle('hidden', !showRetry);
+        el.classList.remove('hidden');
+      }
+
+      function clearHomeError() {
+        $('home-error').classList.add('hidden');
+        $('home-error-text').textContent = '';
+        $('btn-home-retry').classList.add('hidden');
+      }
+
+      function setReconnectBanner(visible, text = '連線已中斷，請重新連線') {
+        $('reconnect-text').textContent = text;
+        $('reconnect-banner').classList.toggle('hidden', !visible);
+      }
+
+      function setConnBadge(text, mode) {
+        const b = $('conn-badge');
+        b.textContent = text;
+        const palette = {
+          ok: 'bg-emerald-200 text-slate-900',
+          busy: 'bg-amber-200 text-slate-900',
+          err: 'bg-rose-200 text-rose-900',
+          idle: 'bg-white text-slate-800'
+        };
+        b.className = 'text-[11px] font-black px-2.5 py-1 rounded-full border-2 border-slate-800 flex-shrink-0 ' + (palette[mode] || palette.idle);
+      }
+
+      function renderColorPicker() {
+        const picker = $('color-picker');
+        picker.innerHTML = AVATAR_COLORS.map((c, idx) =>
+          `<button type="button" data-color="${c}" aria-label="代表色 ${idx + 1}" class="color-swatch ${c === selectedColor ? 'selected' : ''}" style="background:${c}"></button>`
+        ).join('');
+        picker.querySelectorAll('.color-swatch').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedColor = btn.getAttribute('data-color');
+            renderColorPicker();
+          });
+        });
+      }
+
+      function showView(viewId) {
+        ['view-home', 'view-lobby', 'view-prompt', 'view-draw', 'view-reveal', 'view-summary', 'view-final'].forEach(id => {
+          $(id).classList.toggle('hidden', id !== viewId);
+        });
+      }
+
+      function isValidChineseWord(str) {
+        return /^[\u4e00-\u9fff]{1,10}$/.test((str || '').trim());
+      }
+
+      function initBroadcast(code) {
+        try {
+          if (bc) bc.close();
+          bc = new BroadcastChannel('pikto_room_' + code);
+          bc.onmessage = (ev) => handleMessage(ev.data, null);
+        } catch (e) {}
+      }
+
+      function broadcast(msg) {
+        conns.forEach(c => {
+          try { if (c.open) c.send(msg); } catch (e) {}
+        });
+        try { if (bc) bc.postMessage(msg); } catch (e) {}
+      }
+
+      function broadcastState() {
+        if (!isHost) return;
+        broadcast({ type: 'state', state });
+        render();
+      }
+
+      function sendToHost(msg) {
+        if (isHost) {
+          handleMessage(msg, null);
+          return;
+        }
+        if (hostConn && hostConn.open) {
+          hostConn.send(msg);
+          return;
+        }
+        try { if (bc) bc.postMessage(msg); } catch (e) {}
+      }
+
+      function cleanupPeer() {
+        clearTimers();
+        reconnectAttempts = 0;
+        if (hostConn) { try { hostConn.close(); } catch (e) {} hostConn = null; }
+        conns.forEach(c => { try { c.close(); } catch (e) {} });
+        conns = [];
+        if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+      }
+
+      function schedulePeerReconnect() {
+        if (!peer || peer.destroyed) return;
+        if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+          setConnBadge('已斷線', 'err');
+          setReconnectBanner(true, '自動重連失敗，請按重新連線');
+          return;
+        }
+        reconnectAttempts += 1;
+        const delay = reconnectAttempts * 1500;
+        setConnBadge('重連中', 'busy');
+        setReconnectBanner(true, `連線中斷，正在第 ${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS} 次重連…`);
+        if (reconnectTimer) clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(() => {
+          if (peer && !peer.destroyed && peer.disconnected) {
+            try { peer.reconnect(); } catch (e) {}
+          }
+        }, delay);
+      }
+
+      function connectGuestToHost(code) {
+        if (!peer || peer.destroyed) return;
+        if (connectTimer) clearTimeout(connectTimer);
+
+        connectTimer = setTimeout(() => {
+          if (!hostConn || !hostConn.open) {
+            setConnBadge('逾時', 'err');
+            $('conn-subtitle').textContent = `連線房間 ${code} 逾時`;
+            showHomeError(`連線房間 ${code} 逾時（常見於 4G/5G NAT 穿透失敗或房主不在線上）`, true);
+            setReconnectBanner(true, `連不上房間 ${code}，可重試`);
+          }
+        }, JOIN_TIMEOUT_MS);
+
+        const conn = peer.connect('pikto-' + code, { reliable: true });
+        hostConn = conn;
+
+        conn.on('open', () => {
+          clearTimers();
+          reconnectAttempts = 0;
+          setReconnectBanner(false);
+          clearHomeError();
+          setConnBadge('已連線', 'ok');
+          $('conn-subtitle').textContent = `已加入房間 ${code}`;
+          conn.send({ type: 'join', id: myId, name: myName, color: selectedColor });
+        });
+
+        conn.on('data', (data) => handleMessage(data, null));
+
+        conn.on('close', () => {
+          setConnBadge('已斷線', 'err');
+          setReconnectBanner(true, '與房主的連線已中斷，請重新連線');
+        });
+
+        conn.on('error', () => {
+          clearTimers();
+          setConnBadge('連線失敗', 'err');
+          showHomeError(`無法連上房間 ${code}，請確認房主仍在線上或按重試。`, true);
+          setReconnectBanner(true, '連線錯誤，請重新連線');
+        });
+      }
+
+      function manualReconnect() {
+        if (!roomCode) return;
+        setReconnectBanner(false);
+        reconnectAttempts = 0;
+        if (isHost) {
+          if (peer && !peer.destroyed && peer.disconnected) {
+            setConnBadge('重連中', 'busy');
+            try { peer.reconnect(); } catch (e) {}
+          } else {
+            createRoom();
+          }
+        } else {
+          if (peer && !peer.destroyed && peer.open) {
+            setConnBadge('重連中', 'busy');
+            connectGuestToHost(roomCode);
+          } else if (peer && !peer.destroyed && peer.disconnected) {
+            setConnBadge('重連中', 'busy');
+            try { peer.reconnect(); } catch (e) {}
+          } else {
+            joinRoom();
+          }
+        }
+      }
+
+      function createRoom() {
+        const name = $('input-nickname').value.trim();
+        if (!name) return showHomeError('請先輸入暱稱再建立房間');
+        clearHomeError();
+        setReconnectBanner(false);
+        cleanupPeer();
+
+        isHost = true;
+        lastAction = 'create';
+        myName = name;
+        if (!roomCode || state.phase === 'home') {
+          roomCode = String(Math.floor(1000 + Math.random() * 9000));
+        }
+
+        state = {
+          phase: 'lobby',
+          players: [{ id: myId, name: myName, color: selectedColor, score: 0 }],
+          settings: { rounds: 1, timer: 0 },
+          roundIndex: 0,
+          totalRounds: 1,
+          guesserId: null,
+          setterId: null,
+          word: '',
+          drawings: [],
+          revealIndex: 0,
+          viewIndex: 0,
+          lastGuess: '',
+          lastGuessSeq: 0,
+          winnerId: null,
+          timerLeft: 0,
+          urgentTriggered: false
+        };
+
+        initBroadcast(roomCode);
+        setConnBadge('建房中', 'busy');
+        $('conn-subtitle').textContent = `正在開啟房間 ${roomCode}…`;
+        render();
+
+        try {
+          if (typeof Peer === 'undefined') {
+            setConnBadge('本機同步', 'err');
+            return;
+          }
+          peer = new Peer('pikto-' + roomCode, PEER_CONFIG);
+
+          connectTimer = setTimeout(() => {
+            if (peer && !peer.open) {
+              setConnBadge('逾時', 'err');
+              $('conn-subtitle').textContent = '信令伺服器連線逾時';
+              setReconnectBanner(true, '建房逾時，請按重新連線');
+            }
+          }, HOST_OPEN_TIMEOUT_MS);
+
+          peer.on('open', () => {
+            clearTimers();
+            reconnectAttempts = 0;
+            setReconnectBanner(false);
+            setConnBadge('連線就緒', 'ok');
+            $('conn-subtitle').textContent = `房間 ${roomCode} 已開啟（最多 11 人）`;
+          });
+
+          peer.on('disconnected', () => {
+            schedulePeerReconnect();
+          });
+
+          peer.on('connection', (conn) => {
+            if (state.players.length >= 11) {
+              conn.close();
+              return;
+            }
+            conns.push(conn);
+            conn.on('open', () => {
+              conn.send({ type: 'state', state });
+            });
+            conn.on('data', (data) => handleMessage(data, conn));
+            conn.on('close', () => {
+              conns = conns.filter(c => c !== conn);
+            });
+          });
+
+          peer.on('error', (err) => {
+            clearTimers();
+            const type = err && err.type ? err.type : '';
+            if (type === 'unavailable-id') {
+              roomCode = String(Math.floor(1000 + Math.random() * 9000));
+              setConnBadge('換房號', 'busy');
+              $('conn-subtitle').textContent = `房號衝突，改開 ${roomCode}…`;
+              setTimeout(() => createRoom(), 300);
+              return;
+            }
+            setConnBadge('連線異常', 'err');
+            $('conn-subtitle').textContent = 'PeerJS 異常，可重試或用同裝置分頁測試';
+            setReconnectBanner(true, 'PeerJS 連線異常，請按重新連線');
+          });
+        } catch (e) {
+          setConnBadge('本機同步', 'err');
+        }
+      }
+
+      function joinRoom() {
+        const name = $('input-nickname').value.trim();
+        const code = $('input-room-code').value.trim();
+        if (!name || code.length !== 4) return showHomeError('請輸入暱稱與 4 位數房號');
+        clearHomeError();
+        setReconnectBanner(false);
+        cleanupPeer();
+
+        isHost = false;
+        lastAction = 'join';
+        myName = name;
+        roomCode = code;
+        initBroadcast(roomCode);
+        setConnBadge('連線中', 'busy');
+        $('conn-subtitle').textContent = `正在連線至房間 ${code}…`;
+
+        try {
+          if (typeof Peer === 'undefined') {
+            setConnBadge('本機同步', 'err');
+            return showHomeError('找不到 PeerJS 套件，僅支援同裝置分頁同步。');
+          }
+          peer = new Peer(undefined, PEER_CONFIG);
+
+          connectTimer = setTimeout(() => {
+            if (!hostConn || !hostConn.open) {
+              setConnBadge('逾時', 'err');
+              showHomeError(`連線信令伺服器或房間 ${code} 逾時，請稍後重試。`, true);
+            }
+          }, JOIN_TIMEOUT_MS);
+
+          peer.on('open', () => {
+            reconnectAttempts = 0;
+            connectGuestToHost(code);
+          });
+
+          peer.on('disconnected', () => {
+            schedulePeerReconnect();
+          });
+
+          peer.on('error', (err) => {
+            clearTimers();
+            const type = err && err.type ? err.type : '';
+            setConnBadge('連線失敗', 'err');
+            if (type === 'peer-unavailable') {
+              showHomeError(`找不到房間 ${code}，請確認房號正確且房主仍在線上。`, true);
+            } else {
+              showHomeError(`連線發生錯誤（${type || '未知'}），請按重試連線。`, true);
+            }
+          });
+        } catch (e) {
+          setConnBadge('連線失敗', 'err');
+        }
+      }
+
+      function handleMessage(msg, conn) {
+        if (!msg || !msg.type) return;
+        if (msg.type === 'state' && !isHost) {
+          const prevSeq = state.lastGuessSeq || 0;
+          state = msg.state;
+          setConnBadge('已連線', 'ok');
+          setReconnectBanner(false);
+          if (state.lastGuessSeq > prevSeq && state.lastGuess && myId !== state.guesserId) {
+            showGuessToast(state.lastGuess);
+          }
+          render();
+          return;
+        }
+        if (!isHost) return;
+
+        if (msg.type === 'join') {
+          const existing = state.players.find(p => p.id === msg.id);
+          if (!existing && state.players.length < 11) {
+            state.players.push({ id: msg.id, name: msg.name || '玩家', color: msg.color || '#20c997', score: 0 });
+          } else if (existing) {
+            existing.name = msg.name || existing.name;
+          }
+          broadcastState();
+        } else if (msg.type === 'submit_word') {
+          if (state.phase !== 'prompt' || !isValidChineseWord(msg.word)) return;
+          state.word = msg.word.trim();
+          state.phase = 'draw';
+          state.drawings = state.players
+            .filter(p => p.id !== state.guesserId)
+            .map(p => ({ playerId: p.id, name: p.name, strokes: [], count: 0, submitted: false }));
+          state.urgentTriggered = false;
+          state.timerLeft = state.settings.timer > 0 ? state.settings.timer : 0;
+          startHostTimer();
+          broadcastState();
+        } else if (msg.type === 'submit_drawing') {
+          if (state.phase !== 'draw') return;
+          const d = state.drawings.find(x => x.playerId === msg.id);
+          if (d) {
+            d.strokes = msg.strokes || [];
+            d.count = d.strokes.length;
+            d.submitted = true;
+          }
+          const remaining = state.drawings.filter(x => !x.submitted).length;
+          if (remaining === 1 && !state.urgentTriggered) {
+            state.urgentTriggered = true;
+            state.timerLeft = Math.min(state.timerLeft > 0 ? state.timerLeft : 10, 10);
+            startHostTimer();
+          }
+          if (remaining === 0) {
+            stopHostTimer();
+            enterRevealPhase();
+          } else {
+            broadcastState();
+          }
+        } else if (msg.type === 'guess') {
+          if (state.phase !== 'reveal') return;
+          state.lastGuess = msg.text;
+          state.lastGuessSeq = (state.lastGuessSeq || 0) + 1;
+          if (myId !== state.guesserId) showGuessToast(state.lastGuess);
+          broadcastState();
+        } else if (msg.type === 'judge') {
+          if (state.phase !== 'reveal') return;
+          if (msg.correct) {
+            const cur = state.drawings[state.revealIndex];
+            const drawer = state.players.find(p => p.id === cur.playerId);
+            const guesser = state.players.find(p => p.id === state.guesserId);
+            if (drawer) drawer.score += 2;
+            if (guesser) guesser.score += 1;
+            state.winnerId = cur.playerId;
+            state.phase = 'summary';
+          } else {
+            if (state.revealIndex + 1 < state.drawings.length) {
+              state.revealIndex += 1;
+              state.viewIndex = state.revealIndex;
+              state.lastGuess = '';
+            } else {
+              state.winnerId = null;
+              state.phase = 'summary';
+            }
+          }
+          broadcastState();
+        }
+      }
+
+      function startHostTimer() {
+        stopHostTimer();
+        if (state.timerLeft <= 0) return;
+        timerInterval = setInterval(() => {
+          state.timerLeft -= 1;
+          if (state.timerLeft <= 0) {
+            stopHostTimer();
+            state.drawings.forEach(d => { d.submitted = true; });
+            enterRevealPhase();
+          } else {
+            broadcastState();
+          }
+        }, 1000);
+      }
+
+      function stopHostTimer() {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+      }
+
+      function enterRevealPhase() {
+        state.drawings.sort((a, b) => a.count - b.count);
+        state.revealIndex = 0;
+        state.viewIndex = 0;
+        state.lastGuess = '';
+        state.phase = 'reveal';
+        broadcastState();
+      }
+
+      function startNextRound() {
+        const n = state.players.length;
+        state.totalRounds = n * state.settings.rounds;
+        if (state.roundIndex >= state.totalRounds) {
+          state.phase = 'final';
+          broadcastState();
+          return;
+        }
+        const gIdx = state.roundIndex % n;
+        const sIdx = (gIdx + 1) % n;
+        state.guesserId = state.players[gIdx].id;
+        state.setterId = state.players[sIdx].id;
+        state.word = '';
+        state.drawings = [];
+        state.lastGuess = '';
+        state.winnerId = null;
+        state.phase = 'prompt';
+        myStrokes = [];
+        mySubmitted = false;
+        broadcastState();
+      }
+
+      function showGuessToast(text) {
+        const t = $('guess-toast');
+        $('guess-toast-text').textContent = text;
+        t.classList.remove('hidden');
+        setTimeout(() => t.classList.add('hidden'), 3500);
+      }
+
+      function renderQR() {
+        const el = $('qrcode');
+        el.innerHTML = '';
+        const url = `${location.origin}${location.pathname}?room=${roomCode}`;
+        try {
+          if (typeof QRCode !== 'undefined') {
+            new QRCode(el, { text: url, width: 148, height: 148 });
+          }
+        } catch (e) {}
+      }
+
+      function drawStrokesToCanvas(canvas, strokes, preview) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        const all = preview ? strokes.concat([preview]) : strokes;
+        all.forEach(s => {
+          ctx.beginPath();
+          if (s.t === 'l') {
+            ctx.moveTo(s.x1, s.y1);
+            ctx.lineTo(s.x2, s.y2);
+          } else if (s.t === 'c') {
+            const r = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
+            ctx.arc(s.x1, s.y1, r, 0, Math.PI * 2);
+          }
+          ctx.stroke();
+        });
+      }
+
+      function render() {
+        if (state.phase === 'home') return showView('view-home');
+        if (state.phase === 'lobby') {
+          showView('view-lobby');
+          $('lobby-room-code').textContent = roomCode;
+          $('lobby-player-count').textContent = state.players.length;
+          $('lobby-players').innerHTML = state.players.map((p, i) =>
+            `<li class="flex justify-between items-center bg-slate-50 border-2 border-slate-800 rounded-xl px-3 py-2">
+              <span class="font-black flex items-center gap-2">
+                <span class="inline-block w-3.5 h-3.5 rounded-full border-2 border-slate-800" style="background:${p.color || '#20c997'}"></span>
+                ${p.name} ${i === 0 ? '👑' : ''}
+              </span>
+              <span class="text-xs font-black text-slate-600">${p.score} 分</span>
+            </li>`
+          ).join('');
+          $('host-settings-panel').classList.toggle('hidden', !isHost);
+          $('guest-wait-lobby').classList.toggle('hidden', isHost);
+          if (isHost && !$('qrcode').children.length) renderQR();
+          return;
+        }
+        if (state.phase === 'prompt') {
+          showView('view-prompt');
+          myStrokes = [];
+          mySubmitted = false;
+          const guesser = state.players.find(p => p.id === state.guesserId);
+          const setter = state.players.find(p => p.id === state.setterId);
+          $('prompt-round-num').textContent = state.roundIndex + 1;
+          $('prompt-guesser-name').textContent = guesser ? guesser.name : '';
+          $('prompt-setter-name').textContent = setter ? setter.name : '';
+          const amSetter = myId === state.setterId;
+          $('setter-prompt-box').classList.toggle('hidden', !amSetter);
+          $('non-setter-prompt-wait').classList.toggle('hidden', amSetter);
+          return;
+        }
+        if (state.phase === 'draw') {
+          showView('view-draw');
+          const amGuesser = myId === state.guesserId;
+          const amSetter = myId === state.setterId;
+          $('draw-timer').textContent = state.timerLeft > 0 ? state.timerLeft + 's' : '∞';
+          $('draw-guesser-wait').classList.toggle('hidden', !amGuesser);
+          $('draw-canvas-area').classList.toggle('hidden', amGuesser);
+          const done = state.drawings.filter(d => d.submitted).length;
+          const total = state.drawings.length;
+          $('wait-done-count').textContent = done;
+          $('wait-total-drawers').textContent = total;
+          $('draw-done-count').textContent = done;
+          $('draw-total-drawers').textContent = total;
+          if (!amGuesser) {
+            $('draw-role-badge').textContent = amSetter ? '你出的題（你也要畫）' : '請用直線與圓形畫出題目';
+            $('draw-word-display').textContent = state.word;
+            $('stroke-count').textContent = myStrokes.length;
+            $('draw-submitted-banner').classList.toggle('hidden', !mySubmitted);
+            $('btn-submit-drawing').disabled = mySubmitted;
+            drawStrokesToCanvas($('draw-canvas'), myStrokes, null);
+          } else {
+            $('draw-role-badge').textContent = '估題者等待中';
+            $('draw-word-display').textContent = '？？？';
+          }
+          return;
+        }
+        if (state.phase === 'reveal') {
+          showView('view-reveal');
+          const idx = Math.min(state.viewIndex, state.revealIndex);
+          const d = state.drawings[idx] || { name: '---', strokes: [], count: 0 };
+          $('reveal-progress').textContent = (state.revealIndex + 1) + ' / ' + state.drawings.length;
+          $('reveal-drawer-name').textContent = d.name;
+          $('reveal-stroke-count').textContent = d.count;
+          drawStrokesToCanvas($('reveal-canvas'), d.strokes, null);
+
+          const isCurrent = idx === state.revealIndex;
+          const pill = $('reveal-status-pill');
+          pill.textContent = isCurrent ? '目前猜題中' : '已猜錯（回看）';
+          pill.className = 'text-[11px] font-black px-3 py-0.5 rounded-full border-2 border-slate-800 ' +
+            (isCurrent ? 'bg-amber-300 text-slate-900' : 'bg-rose-200 text-rose-900');
+
+          const showReview = state.revealIndex >= 1;
+          $('reveal-review-bar').classList.toggle('hidden', !showReview);
+          if (showReview) {
+            $('btn-prev-drawing').disabled = idx <= 0;
+            $('btn-next-drawing').disabled = idx >= state.revealIndex;
+            $('reveal-thumbs').innerHTML = state.drawings.slice(0, state.revealIndex + 1).map((item, i) =>
+              `<button type="button" data-idx="${i}" class="thumb-btn flex-shrink-0 px-3 py-1.5 rounded-xl border-2 border-slate-800 text-xs font-black ${i === idx ? 'bg-amber-300' : 'bg-white'}">
+                #${i + 1} ${i < state.revealIndex ? '✗' : '●'}
+              </button>`
+            ).join('');
+            document.querySelectorAll('.thumb-btn').forEach(btn => {
+              btn.addEventListener('click', () => {
+                state.viewIndex = Number(btn.getAttribute('data-idx'));
+                render();
+              });
+            });
+          }
+
+          $('latest-guess-box').classList.toggle('hidden', !state.lastGuess);
+          $('latest-guess-text').textContent = state.lastGuess || '';
+
+          const amGuesser = myId === state.guesserId;
+          const canJudge = isHost || myId === state.setterId;
+          $('guesser-input-panel').classList.toggle('hidden', !amGuesser);
+          $('judge-panel').classList.toggle('hidden', !canJudge);
+          return;
+        }
+        if (state.phase === 'summary') {
+          showView('view-summary');
+          $('summary-word').textContent = state.word;
+          $('summary-result-title').textContent = state.winnerId ? '猜對了！' : '無人猜中';
+          $('summary-gallery').innerHTML = state.drawings.map(d =>
+            `<div class="neo-card p-2 space-y-1 ${d.playerId === state.winnerId ? 'bg-emerald-50' : ''}">
+              <canvas data-gal="${d.playerId}" width="300" height="300" class="w-full aspect-square bg-white border-2 border-slate-800 rounded-xl"></canvas>
+              <div class="flex justify-between text-[11px] font-black px-0.5">
+                <span>${d.name}</span><span>${d.count} 筆</span>
+              </div>
+            </div>`
+          ).join('');
+          state.drawings.forEach(d => {
+            const c = document.querySelector(`canvas[data-gal="${d.playerId}"]`);
+            if (c) drawStrokesToCanvas(c, d.strokes.map(s => ({ t: s.t, x1: s.x1/2, y1: s.y1/2, x2: s.x2/2, y2: s.y2/2 })), null);
+          });
+          $('btn-next-round').classList.toggle('hidden', !isHost);
+          $('summary-wait-host').classList.toggle('hidden', isHost);
+          return;
+        }
+        if (state.phase === 'final') {
+          showView('view-final');
+          const sorted = [...state.players].sort((a, b) => b.score - a.score);
+          $('final-leaderboard').innerHTML = sorted.map((p, i) =>
+            `<div class="neo-card flex items-center justify-between px-4 py-3">
+              <div class="font-black">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '#' + (i+1)} ${p.name}</div>
+              <div class="text-lg font-black text-emerald-600">${p.score} 分</div>
+            </div>`
+          ).join('');
+          $('btn-back-lobby').classList.toggle('hidden', !isHost);
+        }
+      }
+
+      const canvas = $('draw-canvas');
+      function getCanvasPt(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: (e.clientX - rect.left) * (canvas.width / rect.width),
+          y: (e.clientY - rect.top) * (canvas.height / rect.height)
+        };
+      }
+      function onDown(e) {
+        if (mySubmitted || state.phase !== 'draw') return;
+        e.preventDefault();
+        isDrawing = true;
+        startPt = getCanvasPt(e);
+      }
+      function onMove(e) {
+        if (!isDrawing || mySubmitted) return;
+        e.preventDefault();
+        const pt = getCanvasPt(e);
+        drawStrokesToCanvas(canvas, myStrokes, { t: currentTool === 'line' ? 'l' : 'c', x1: startPt.x, y1: startPt.y, x2: pt.x, y2: pt.y });
+      }
+      function onUp(e) {
+        if (!isDrawing || mySubmitted) return;
+        e.preventDefault();
+        isDrawing = false;
+        const pt = getCanvasPt(e);
+        if (Math.hypot(pt.x - startPt.x, pt.y - startPt.y) > 4) {
+          myStrokes.push({ t: currentTool === 'line' ? 'l' : 'c', x1: startPt.x, y1: startPt.y, x2: pt.x, y2: pt.y });
+          $('stroke-count').textContent = myStrokes.length;
+        }
+        drawStrokesToCanvas(canvas, myStrokes, null);
+      }
+      canvas.addEventListener('pointerdown', onDown);
+      canvas.addEventListener('pointermove', onMove);
+      canvas.addEventListener('pointerup', onUp);
+      canvas.addEventListener('pointercancel', () => {
+        isDrawing = false;
+        drawStrokesToCanvas(canvas, myStrokes, null);
       });
-    }
-    function showView(viewId) {
-      ['view-home','view-lobby','view-prompt','view-draw','view-reveal','view-summary','view-final'].forEach(id => $(id).classList.toggle('hidden', id !== viewId));
-    }
-    function isValidChineseWord(str) { return /^[\u4e00-\u9fff]{1,10}$/.test((str || '').trim()); }
 
-    function detachRoomListeners() {
-      if (roomStateRef) off(roomStateRef);
-      if (roomEventsRef) off(roomEventsRef);
-      roomStateRef = null; roomEventsRef = null; seenEventKeys.clear();
-    }
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && peer && !peer.destroyed && peer.disconnected && roomCode) {
+          schedulePeerReconnect();
+        }
+      });
 
-    function attachRoomListeners(code) {
-      detachRoomListeners();
-      try { if (bc) bc.close(); bc = new BroadcastChannel('pikto_room_' + code); bc.onmessage = (ev) => onIncoming(ev.data); } catch (e) {}
-      if (!db) return;
+      $('btn-manual-reconnect').addEventListener('click', manualReconnect);
+      $('btn-home-retry').addEventListener('click', () => {
+        if (lastAction === 'create') createRoom();
+        else joinRoom();
+      });
 
-      roomStateRef = ref(db, `rooms/${code}/state`);
-      onValue(roomStateRef, (snap) => {
-        const remote = snap.val();
-        if (!remote) return;
-        const prevSeq = state.lastGuessSeq || 0;
-        state = { ...state, ...remote, players: remote.players || [], drawings: remote.drawings || [] };
-        setConnBadge('已連線', 'ok');
-        $('conn-subtitle').textContent = `房間 ${code}（Firebase 同步中）`;
-        if (state.lastGuessSeq > prevSeq && state.lastGuess && myId !== state.guesserId) showGuessToast(state.lastGuess);
+      $('btn-create-room').addEventListener('click', createRoom);
+      $('btn-join-room').addEventListener('click', joinRoom);
+
+      $('btn-start-game').addEventListener('click', () => {
+        if (!isHost) return;
+        if (state.players.length < 3) {
+          $('lobby-error').textContent = '至少需要 3 位玩家才能開始遊戲';
+          $('lobby-error').classList.remove('hidden');
+          return;
+        }
+        $('lobby-error').classList.add('hidden');
+        state.settings.rounds = Number($('setting-rounds').value);
+        state.settings.timer = Number($('setting-timer').value);
+        state.roundIndex = 0;
+        startNextRound();
+      });
+
+      $('input-custom-word').addEventListener('input', (e) => {
+        const val = e.target.value.trim();
+        const ok = isValidChineseWord(val);
+        $('btn-submit-word').disabled = !ok;
+        $('word-validation-msg').textContent = ok
+          ? `符合規定：${val.length} / 10 個中文字`
+          : `請輸入 1 至 10 個中文字（目前：${val.length} 字）`;
+        $('word-validation-msg').className = 'text-xs font-bold ' + (ok ? 'text-emerald-700' : 'text-rose-600');
+      });
+
+      $('btn-submit-word').addEventListener('click', () => {
+        const val = $('input-custom-word').value.trim();
+        if (!isValidChineseWord(val)) return;
+        sendToHost({ type: 'submit_word', word: val });
+      });
+
+      $('tool-line').addEventListener('click', () => {
+        currentTool = 'line';
+        $('tool-line').className = 'neo-btn py-2.5 bg-slate-900 text-white';
+        $('tool-circle').className = 'neo-btn py-2.5 bg-white text-slate-900';
+      });
+      $('tool-circle').addEventListener('click', () => {
+        currentTool = 'circle';
+        $('tool-circle').className = 'neo-btn py-2.5 bg-slate-900 text-white';
+        $('tool-line').className = 'neo-btn py-2.5 bg-white text-slate-900';
+      });
+      $('btn-undo').addEventListener('click', () => {
+        if (mySubmitted) return;
+        myStrokes.pop();
+        $('stroke-count').textContent = myStrokes.length;
+        drawStrokesToCanvas(canvas, myStrokes, null);
+      });
+      $('btn-clear').addEventListener('click', () => {
+        if (mySubmitted) return;
+        myStrokes = [];
+        $('stroke-count').textContent = 0;
+        drawStrokesToCanvas(canvas, myStrokes, null);
+      });
+      $('btn-submit-drawing').addEventListener('click', () => {
+        if (mySubmitted) return;
+        mySubmitted = true;
+        sendToHost({ type: 'submit_drawing', id: myId, strokes: myStrokes });
         render();
       });
 
-      if (isHost) {
-        roomEventsRef = ref(db, `rooms/${code}/events`);
-        onChildAdded(roomEventsRef, (snap) => {
-          if (seenEventKeys.has(snap.key)) return;
-          seenEventKeys.add(snap.key);
-          const ev = snap.val();
-          if (ev) handleHostEvent(ev);
-        });
-      }
-    }
-
-    function publishState() {
-      if (!isHost) return;
-      if (db && roomCode) set(ref(db, `rooms/${roomCode}/state`), state);
-      try { if (bc) bc.postMessage({ type: 'state', state }); } catch (e) {}
-      render();
-    }
-
-    function sendEvent(ev) {
-      if (isHost) return handleHostEvent(ev);
-      if (db && roomCode) push(ref(db, `rooms/${roomCode}/events`), ev);
-      try { if (bc) bc.postMessage({ type: 'event', ev }); } catch (e) {}
-    }
-
-    function onIncoming(msg) {
-      if (!msg) return;
-      if (msg.type === 'state' && !isHost) { state = msg.state; render(); }
-      if (msg.type === 'event' && isHost) handleHostEvent(msg.ev);
-    }
-
-    function createRoom() {
-      const name = $('input-nickname').value.trim();
-      if (!name) return showHomeError('請先輸入暱稱再建立房間');
-      clearHomeError();
-      isHost = true; myName = name;
-      roomCode = String(Math.floor(1000 + Math.random() * 9000));
-      state = {
-        phase: 'lobby',
-        players: [{ id: myId, name: myName, color: selectedColor, score: 0 }],
-        settings: { rounds: 1, timer: 0 },
-        roundIndex: 0, totalRounds: 1, guesserId: null, setterId: null,
-        word: '', drawings: [], revealIndex: 0, viewIndex: 0,
-        lastGuess: '', lastGuessSeq: 0, winnerId: null, timerLeft: 0, urgentTriggered: false
-      };
-      setConnBadge(db ? '連線中' : '本機模式', db ? 'busy' : 'err');
-      attachRoomListeners(roomCode);
-      publishState();
-    }
-
-    function joinRoom() {
-      const name = $('input-nickname').value.trim();
-      const code = $('input-room-code').value.trim();
-      if (!name || code.length !== 4) return showHomeError('請輸入暱稱與 4 位數房號');
-      clearHomeError();
-      isHost = false; myName = name; roomCode = code;
-      setConnBadge('連線中', 'busy');
-      $('conn-subtitle').textContent = `正在加入房間 ${code}…`;
-      attachRoomListeners(code);
-      sendEvent({ type: 'join', id: myId, name: myName, color: selectedColor });
-    }
-
-    function handleHostEvent(ev) {
-      if (!isHost || !ev || !ev.type) return;
-      if (ev.type === 'join') {
-        const existing = state.players.find(p => p.id === ev.id);
-        if (!existing && state.players.length < 11) {
-          state.players.push({ id: ev.id, name: ev.name || '玩家', color: ev.color || '#20c997', score: 0 });
-        } else if (existing) {
-          existing.name = ev.name || existing.name;
-        }
-        publishState();
-      } else if (ev.type === 'submit_word') {
-        if (state.phase !== 'prompt' || !isValidChineseWord(ev.word)) return;
-        state.word = ev.word.trim();
-        state.phase = 'draw';
-        state.drawings = state.players.filter(p => p.id !== state.guesserId).map(p => ({ playerId: p.id, name: p.name, strokes: [], count: 0, submitted: false }));
-        state.urgentTriggered = false;
-        state.timerLeft = state.settings.timer > 0 ? state.settings.timer : 0;
-        startHostTimer();
-        publishState();
-      } else if (ev.type === 'submit_drawing') {
-        if (state.phase !== 'draw') return;
-        const d = state.drawings.find(x => x.playerId === ev.id);
-        if (d) { d.strokes = ev.strokes || []; d.count = d.strokes.length; d.submitted = true; }
-        const remaining = state.drawings.filter(x => !x.submitted).length;
-        if (remaining === 1 && !state.urgentTriggered) {
-          state.urgentTriggered = true;
-          state.timerLeft = Math.min(state.timerLeft > 0 ? state.timerLeft : 10, 10);
-          startHostTimer();
-        }
-        if (remaining === 0) { stopHostTimer(); enterRevealPhase(); } else publishState();
-      } else if (ev.type === 'guess') {
-        if (state.phase !== 'reveal') return;
-        state.lastGuess = ev.text;
-        state.lastGuessSeq = (state.lastGuessSeq || 0) + 1;
-        if (myId !== state.guesserId) showGuessToast(state.lastGuess);
-        publishState();
-      } else if (ev.type === 'judge') {
-        if (state.phase !== 'reveal') return;
-        if (ev.correct) {
-          const cur = state.drawings[state.revealIndex];
-          const drawer = state.players.find(p => p.id === cur.playerId);
-          const guesser = state.players.find(p => p.id === state.guesserId);
-          if (drawer) drawer.score += 2;
-          if (guesser) guesser.score += 1;
-          state.winnerId = cur.playerId;
-          state.phase = 'summary';
-        } else if (state.revealIndex + 1 < state.drawings.length) {
-          state.revealIndex += 1; state.viewIndex = state.revealIndex; state.lastGuess = '';
-        } else {
-          state.winnerId = null; state.phase = 'summary';
-        }
-        publishState();
-      }
-    }
-
-    function startHostTimer() {
-      stopHostTimer();
-      if (state.timerLeft <= 0) return;
-      timerInterval = setInterval(() => {
-        state.timerLeft -= 1;
-        if (state.timerLeft <= 0) {
-          stopHostTimer();
-          state.drawings.forEach(d => { d.submitted = true; });
-          enterRevealPhase();
-        } else publishState();
-      }, 1000);
-    }
-    function stopHostTimer() { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } }
-    function enterRevealPhase() {
-      state.drawings.sort((a, b) => a.count - b.count);
-      state.revealIndex = 0; state.viewIndex = 0; state.lastGuess = ''; state.phase = 'reveal';
-      publishState();
-    }
-    function startNextRound() {
-      const n = state.players.length;
-      state.totalRounds = n * state.settings.rounds;
-      if (state.roundIndex >= state.totalRounds) { state.phase = 'final'; return publishState(); }
-      const gIdx = state.roundIndex % n;
-      const sIdx = (gIdx + 1) % n;
-      state.guesserId = state.players[gIdx].id;
-      state.setterId = state.players[sIdx].id;
-      state.word = ''; state.drawings = []; state.lastGuess = ''; state.winnerId = null; state.phase = 'prompt';
-      myStrokes = []; mySubmitted = false;
-      publishState();
-    }
-    function showGuessToast(text) {
-      const t = $('guess-toast');
-      $('guess-toast-text').textContent = text;
-      t.classList.remove('hidden');
-      setTimeout(() => t.classList.add('hidden'), 3500);
-    }
-    function renderQR() {
-      const el = $('qrcode'); el.innerHTML = '';
-      const url = `${location.origin}${location.pathname}?room=${roomCode}`;
-      try { if (typeof QRCode !== 'undefined') new QRCode(el, { text: url, width: 148, height: 148 }); } catch (e) {}
-    }
-    function drawStrokesToCanvas(canvas, strokes, preview) {
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-      const all = preview ? strokes.concat([preview]) : strokes;
-      all.forEach(s => {
-        ctx.beginPath();
-        if (s.t === 'l') { ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); }
-        else if (s.t === 'c') { ctx.arc(s.x1, s.y1, Math.hypot(s.x2 - s.x1, s.y2 - s.y1), 0, Math.PI * 2); }
-        ctx.stroke();
+      $('btn-prev-drawing').addEventListener('click', () => {
+        if (state.viewIndex > 0) { state.viewIndex -= 1; render(); }
       });
-    }
+      $('btn-next-drawing').addEventListener('click', () => {
+        if (state.viewIndex < state.revealIndex) { state.viewIndex += 1; render(); }
+      });
 
-    function render() {
-      if (state.phase === 'home') return showView('view-home');
-      if (state.phase === 'lobby') {
-        showView('view-lobby');
-        $('lobby-room-code').textContent = roomCode;
-        $('lobby-player-count').textContent = state.players.length;
-        $('lobby-players').innerHTML = state.players.map((p, i) =>
-          `<li class="flex justify-between items-center bg-slate-50 border-2 border-slate-800 rounded-xl px-3 py-2">
-            <span class="font-black flex items-center gap-2"><span class="inline-block w-3.5 h-3.5 rounded-full border-2 border-slate-800" style="background:${p.color || '#20c997'}"></span>${p.name} ${i === 0 ? '👑' : ''}</span>
-            <span class="text-xs font-black text-slate-600">${p.score} 分</span>
-          </li>`
-        ).join('');
-        $('host-settings-panel').classList.toggle('hidden', !isHost);
-        $('guest-wait-lobby').classList.toggle('hidden', isHost);
-        if (isHost && !$('qrcode').children.length) renderQR();
-        return;
-      }
-      if (state.phase === 'prompt') {
-        showView('view-prompt');
-        myStrokes = []; mySubmitted = false;
-        const g = state.players.find(p => p.id === state.guesserId);
-        const s = state.players.find(p => p.id === state.setterId);
-        $('prompt-round-num').textContent = state.roundIndex + 1;
-        $('prompt-guesser-name').textContent = g ? g.name : '';
-        $('prompt-setter-name').textContent = s ? s.name : '';
-        const amSetter = myId === state.setterId;
-        $('setter-prompt-box').classList.toggle('hidden', !amSetter);
-        $('non-setter-prompt-wait').classList.toggle('hidden', amSetter);
-        return;
-      }
-      if (state.phase === 'draw') {
-        showView('view-draw');
-        const amGuesser = myId === state.guesserId;
-        const amSetter = myId === state.setterId;
-        $('draw-timer').textContent = state.timerLeft > 0 ? state.timerLeft + 's' : '∞';
-        $('draw-guesser-wait').classList.toggle('hidden', !amGuesser);
-        $('draw-canvas-area').classList.toggle('hidden', amGuesser);
-        const done = state.drawings.filter(d => d.submitted).length;
-        const total = state.drawings.length;
-        $('wait-done-count').textContent = done; $('wait-total-drawers').textContent = total;
-        $('draw-done-count').textContent = done; $('draw-total-drawers').textContent = total;
-        if (!amGuesser) {
-          $('draw-role-badge').textContent = amSetter ? '你出的題（你也要畫）' : '請用直線與圓形畫出題目';
-          $('draw-word-display').textContent = state.word;
-          $('stroke-count').textContent = myStrokes.length;
-          $('draw-submitted-banner').classList.toggle('hidden', !mySubmitted);
-          $('btn-submit-drawing').disabled = mySubmitted;
-          drawStrokesToCanvas($('draw-canvas'), myStrokes, null);
-        } else {
-          $('draw-role-badge').textContent = '估題者等待中'; $('draw-word-display').textContent = '？？？';
-        }
-        return;
-      }
-      if (state.phase === 'reveal') {
-        showView('view-reveal');
-        const idx = Math.min(state.viewIndex, state.revealIndex);
-        const d = state.drawings[idx] || { name: '---', strokes: [], count: 0 };
-        $('reveal-progress').textContent = (state.revealIndex + 1) + ' / ' + state.drawings.length;
-        $('reveal-drawer-name').textContent = d.name; $('reveal-stroke-count').textContent = d.count;
-        drawStrokesToCanvas($('reveal-canvas'), d.strokes, null);
-        const isCurrent = idx === state.revealIndex;
-        $('reveal-status-pill').textContent = isCurrent ? '目前猜題中' : '已猜錯（回看）';
-        $('reveal-status-pill').className = 'text-[11px] font-black px-3 py-0.5 rounded-full border-2 border-slate-800 ' + (isCurrent ? 'bg-amber-300 text-slate-900' : 'bg-rose-200 text-rose-900');
-        const showReview = state.revealIndex >= 1;
-        $('reveal-review-bar').classList.toggle('hidden', !showReview);
-        if (showReview) {
-          $('btn-prev-drawing').disabled = idx <= 0; $('btn-next-drawing').disabled = idx >= state.revealIndex;
-          $('reveal-thumbs').innerHTML = state.drawings.slice(0, state.revealIndex + 1).map((_, i) =>
-            `<button type="button" data-idx="${i}" class="thumb-btn flex-shrink-0 px-3 py-1.5 rounded-xl border-2 border-slate-800 text-xs font-black ${i === idx ? 'bg-amber-300' : 'bg-white'}">#${i+1} ${i < state.revealIndex ? '✗' : '●'}</button>`
-          ).join('');
-          document.querySelectorAll('.thumb-btn').forEach(btn => btn.addEventListener('click', () => { state.viewIndex = Number(btn.dataset.idx); render(); }));
-        }
-        $('latest-guess-box').classList.toggle('hidden', !state.lastGuess);
-        $('latest-guess-text').textContent = state.lastGuess || '';
-        $('guesser-input-panel').classList.toggle('hidden', myId !== state.guesserId);
-        $('judge-panel').classList.toggle('hidden', !(isHost || myId === state.setterId));
-        return;
-      }
-      if (state.phase === 'summary') {
-        showView('view-summary');
-        $('summary-word').textContent = state.word;
-        $('summary-result-title').textContent = state.winnerId ? '猜對了！' : '無人猜中';
-        $('summary-gallery').innerHTML = state.drawings.map(d =>
-          `<div class="neo-card p-2 space-y-1 ${d.playerId === state.winnerId ? 'bg-emerald-50' : ''}"><canvas data-gal="${d.playerId}" width="300" height="300" class="w-full aspect-square bg-white border-2 border-slate-800 rounded-xl"></canvas><div class="flex justify-between text-[11px] font-black px-0.5"><span>${d.name}</span><span>${d.count} 筆</span></div></div>`
-        ).join('');
-        state.drawings.forEach(d => {
-          const c = document.querySelector(`canvas[data-gal="${d.playerId}"]`);
-          if (c) drawStrokesToCanvas(c, (d.strokes || []).map(s => ({ t: s.t, x1: s.x1/2, y1: s.y1/2, x2: s.x2/2, y2: s.y2/2 })), null);
-        });
-        $('btn-next-round').classList.toggle('hidden', !isHost);
-        $('summary-wait-host').classList.toggle('hidden', isHost);
-        return;
-      }
-      if (state.phase === 'final') {
-        showView('view-final');
-        const sorted = [...state.players].sort((a, b) => b.score - a.score);
-        $('final-leaderboard').innerHTML = sorted.map((p, i) =>
-          `<div class="neo-card flex items-center justify-between px-4 py-3"><div class="font-black">${i===0?'🥇':i===1?'🥈':i===2?'🥉':'#'+(i+1)} ${p.name}</div><div class="text-lg font-black text-emerald-600">${p.score} 分</div></div>`
-        ).join('');
-        $('btn-back-lobby').classList.toggle('hidden', !isHost);
-      }
-    }
+      $('btn-submit-guess').addEventListener('click', () => {
+        const text = $('input-guess').value.trim();
+        if (!text) return;
+        $('input-guess').value = '';
+        sendToHost({ type: 'guess', text });
+      });
 
-    const canvas = $('draw-canvas');
-    function getCanvasPt(e) {
-      const rect = canvas.getBoundingClientRect();
-      return { x: (e.clientX - rect.left) * (canvas.width / rect.width), y: (e.clientY - rect.top) * (canvas.height / rect.height) };
-    }
-    canvas.addEventListener('pointerdown', (e) => { if (mySubmitted || state.phase !== 'draw') return; e.preventDefault(); isDrawing = true; startPt = getCanvasPt(e); });
-    canvas.addEventListener('pointermove', (e) => {
-      if (!isDrawing || mySubmitted) return; e.preventDefault();
-      const pt = getCanvasPt(e);
-      drawStrokesToCanvas(canvas, myStrokes, { t: currentTool === 'line' ? 'l' : 'c', x1: startPt.x, y1: startPt.y, x2: pt.x, y2: pt.y });
-    });
-    canvas.addEventListener('pointerup', (e) => {
-      if (!isDrawing || mySubmitted) return; e.preventDefault(); isDrawing = false;
-      const pt = getCanvasPt(e);
-      if (Math.hypot(pt.x - startPt.x, pt.y - startPt.y) > 4) {
-        myStrokes.push({ t: currentTool === 'line' ? 'l' : 'c', x1: startPt.x, y1: startPt.y, x2: pt.x, y2: pt.y });
-        $('stroke-count').textContent = myStrokes.length;
-      }
-      drawStrokesToCanvas(canvas, myStrokes, null);
-    });
-    canvas.addEventListener('pointercancel', () => { isDrawing = false; drawStrokesToCanvas(canvas, myStrokes, null); });
+      $('btn-judge-correct').addEventListener('click', () => sendToHost({ type: 'judge', correct: true }));
+      $('btn-judge-wrong').addEventListener('click', () => sendToHost({ type: 'judge', correct: false }));
 
-    $('btn-create-room').addEventListener('click', createRoom);
-    $('btn-join-room').addEventListener('click', joinRoom);
-    $('btn-start-game').addEventListener('click', () => {
-      if (!isHost) return;
-      if (state.players.length < 3) { $('lobby-error').textContent = '至少需要 3 位玩家才能開始遊戲'; $('lobby-error').classList.remove('hidden'); return; }
-      $('lobby-error').classList.add('hidden');
-      state.settings.rounds = Number($('setting-rounds').value);
-      state.settings.timer = Number($('setting-timer').value);
-      state.roundIndex = 0;
-      startNextRound();
-    });
-    $('input-custom-word').addEventListener('input', (e) => {
-      const val = e.target.value.trim(), ok = isValidChineseWord(val);
-      $('btn-submit-word').disabled = !ok;
-      $('word-validation-msg').textContent = ok ? `符合規定：${val.length} / 10 個中文字` : `請輸入 1 至 10 個中文字（目前：${val.length} 字）`;
-      $('word-validation-msg').className = 'text-xs font-bold ' + (ok ? 'text-emerald-700' : 'text-rose-600');
-    });
-    $('btn-submit-word').addEventListener('click', () => { const val = $('input-custom-word').value.trim(); if (isValidChineseWord(val)) sendEvent({ type: 'submit_word', word: val }); });
-    $('tool-line').addEventListener('click', () => { currentTool = 'line'; $('tool-line').className = 'neo-btn py-2.5 bg-slate-900 text-white'; $('tool-circle').className = 'neo-btn py-2.5 bg-white text-slate-900'; });
-    $('tool-circle').addEventListener('click', () => { currentTool = 'circle'; $('tool-circle').className = 'neo-btn py-2.5 bg-slate-900 text-white'; $('tool-line').className = 'neo-btn py-2.5 bg-white text-slate-900'; });
-    $('btn-undo').addEventListener('click', () => { if (!mySubmitted) { myStrokes.pop(); $('stroke-count').textContent = myStrokes.length; drawStrokesToCanvas(canvas, myStrokes, null); } });
-    $('btn-clear').addEventListener('click', () => { if (!mySubmitted) { myStrokes = []; $('stroke-count').textContent = 0; drawStrokesToCanvas(canvas, myStrokes, null); } });
-    $('btn-submit-drawing').addEventListener('click', () => { if (!mySubmitted) { mySubmitted = true; sendEvent({ type: 'submit_drawing', id: myId, strokes: myStrokes }); render(); } });
-    $('btn-prev-drawing').addEventListener('click', () => { if (state.viewIndex > 0) { state.viewIndex -= 1; render(); } });
-    $('btn-next-drawing').addEventListener('click', () => { if (state.viewIndex < state.revealIndex) { state.viewIndex += 1; render(); } });
-    $('btn-submit-guess').addEventListener('click', () => { const text = $('input-guess').value.trim(); if (!text) return; $('input-guess').value = ''; sendEvent({ type: 'guess', text }); });
-    $('btn-judge-correct').addEventListener('click', () => sendEvent({ type: 'judge', correct: true }));
-    $('btn-judge-wrong').addEventListener('click', () => sendEvent({ type: 'judge', correct: false }));
-    $('btn-next-round').addEventListener('click', () => { if (isHost) { state.roundIndex += 1; startNextRound(); } });
-    $('btn-back-lobby').addEventListener('click', () => { if (isHost) { state.players.forEach(p => p.score = 0); state.phase = 'lobby'; publishState(); } });
+      $('btn-next-round').addEventListener('click', () => {
+        if (!isHost) return;
+        state.roundIndex += 1;
+        startNextRound();
+      });
+      $('btn-back-lobby').addEventListener('click', () => {
+        if (!isHost) return;
+        state.players.forEach(p => p.score = 0);
+        state.phase = 'lobby';
+        broadcastState();
+      });
 
-    const qRoom = new URLSearchParams(location.search).get('room');
-    if (qRoom && /^\d{4}$/.test(qRoom)) $('input-room-code').value = qRoom;
-    renderColorPicker();
-    render();
+      const params = new URLSearchParams(location.search);
+      const qRoom = params.get('room');
+      if (qRoom && /^\d{4}$/.test(qRoom)) $('input-room-code').value = qRoom;
+
+      renderColorPicker();
+      render();
+    })();
   </script>
 </body>
 </html>
