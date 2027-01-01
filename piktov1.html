@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>極簡畫家 Pikto (定案版 v3.1)</title>
+  <title>極簡畫家 Pikto (定案版 v3.2)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -167,9 +167,6 @@
           <button id="btn-join-room" type="button" class="neo-btn px-6 bg-[#20c997] text-white font-black text-base flex-shrink-0">
             加入
           </button>
-        </div>
-        <div id="qr-peer-hint" class="hidden text-[11px] font-bold text-emerald-700">
-          已從 QR Code 帶入房主連線 ID，直接按「加入」即可。
         </div>
       </div>
 
@@ -381,14 +378,6 @@
         '#9775fa', '#f06595', '#15aabf', '#20e3b2',
         '#fd7e14', '#82c91e', '#e03131'
       ];
-      const PEER_CONFIG = {
-        config: {
-          iceServers: [
-            { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' }
-          ]
-        }
-      };
 
       let selectedColor = AVATAR_COLORS[0];
       let myId = 'p_' + Math.random().toString(36).slice(2, 9);
@@ -396,12 +385,10 @@
       let isHost = false;
       let roomCode = '';
       let hostPeerId = '';
-      let qrPeerIdFromUrl = '';
       let peer = null;
       let hostConn = null;
       let clientConns = {};
       let bc = null;
-      let joinTimeout = null;
       let isJoining = false;
 
       let state = {
@@ -476,17 +463,12 @@
         return String(Math.floor(1000 + Math.random() * 9000));
       }
 
-      function genPeerSuffix() {
-        return Math.random().toString(36).slice(2, 6);
-      }
-
       function isValidChineseWord(str) {
         const s = (str || '').trim();
         return /^[\u4e00-\u9fff]{1,10}$/.test(s);
       }
 
       function cleanupPeer() {
-        if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
         if (hostConn) { try { hostConn.close(); } catch (e) {} hostConn = null; }
         Object.values(clientConns).forEach(c => { try { c.close(); } catch (e) {} });
         clientConns = {};
@@ -535,7 +517,7 @@
         myName = name;
         isHost = true;
         roomCode = genRoomCode();
-        hostPeerId = `pikto-hk-${roomCode}-${genPeerSuffix()}`;
+        hostPeerId = 'pikto-' + roomCode;
 
         state = {
           phase: 'lobby',
@@ -558,12 +540,12 @@
 
         initBroadcast(roomCode);
         setConnBadge('註冊中', 'busy');
-        $('conn-subtitle').textContent = '正在向 PeerJS 註冊房號 ' + roomCode + '…';
+        $('conn-subtitle').textContent = '正在建立房間 ' + roomCode + '…';
         render();
 
         try {
           if (typeof Peer === 'undefined') throw new Error('PeerJS 未載入');
-          peer = new Peer(hostPeerId, PEER_CONFIG);
+          peer = new Peer(hostPeerId);
           peer.on('open', (id) => {
             hostPeerId = id;
             setConnBadge('連線就緒', 'ok');
@@ -581,15 +563,12 @@
             });
           });
           peer.on('error', (err) => {
+            setConnBadge('連線異常', 'err');
             if (err && err.type === 'unavailable-id') {
-              hostPeerId = `pikto-hk-${roomCode}-${genPeerSuffix()}`;
-              setConnBadge('重試中', 'busy');
-              showHomeError('房號 ID 衝突，正在重新註冊，請稍候…');
-              createRoom();
-              return;
+              $('conn-subtitle').textContent = '房號已被佔用，請再按一次建立新房間';
+            } else {
+              $('conn-subtitle').textContent = 'PeerJS 連線失敗（可改用同裝置分頁測試）';
             }
-            setConnBadge('本機同步', 'err');
-            $('conn-subtitle').textContent = 'PeerJS 連線失敗（僅同裝置分頁可同步）';
           });
         } catch (e) {
           setConnBadge('本機同步', 'err');
@@ -599,7 +578,7 @@
 
       function joinRoom() {
         const name = $('input-nickname').value.trim();
-        const code = $('input-room-code').value.trim().toUpperCase();
+        const code = $('input-room-code').value.trim();
         if (!name || !/^\d{4}$/.test(code)) {
           showHomeError('請輸入暱稱與 4 碼數字房號');
           return;
@@ -614,53 +593,34 @@
         myName = name;
         isHost = false;
         roomCode = code;
-        const targetPeerId = (qrPeerIdFromUrl && qrPeerIdFromUrl.includes(`pikto-hk-${code}-`))
-          ? qrPeerIdFromUrl
-          : `pikto-hk-${code}`;
+        const targetPeerId = 'pikto-' + code;
 
         initBroadcast(roomCode);
         setConnBadge('連線中', 'busy');
-        $('conn-subtitle').textContent = '正在連線至房號 ' + code + '…';
-
-        let joinedViaPeer = false;
-
-        joinTimeout = setTimeout(() => {
-          isJoining = false;
-          $('btn-join-room').disabled = false;
-          if (!joinedViaPeer && state.phase === 'home') {
-            setConnBadge('連線逾時', 'err');
-            $('conn-subtitle').textContent = '無法連上房主';
-            showHomeError(
-              qrPeerIdFromUrl
-                ? '連線逾時：房主可能已離開，或目前網路阻擋 WebRTC（4G/5G/防火牆）。'
-                : '找不到房間或連線逾時：請請房主直接用「掃描 QR Code」加入（QR Code 會帶入完整 Peer ID）。'
-            );
-          }
-        }, 10000);
+        $('conn-subtitle').textContent = '正在連線至房間 ' + code + '…';
 
         try {
           if (typeof Peer === 'undefined') throw new Error('PeerJS 未載入');
-          peer = new Peer(undefined, PEER_CONFIG);
+          peer = new Peer();
           peer.on('open', () => {
-            hostConn = peer.connect(targetPeerId, { reliable: true });
-            hostConn.on('open', () => {
-              joinedViaPeer = true;
+            const conn = peer.connect(targetPeerId);
+            hostConn = conn;
+            conn.on('open', () => {
               isJoining = false;
               $('btn-join-room').disabled = false;
-              if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
               clearHomeError();
               setConnBadge('已連線', 'ok');
-              $('conn-subtitle').textContent = '已連線至房號 ' + code;
-              hostConn.send({ type: 'JOIN', id: myId, name: myName, color: selectedColor });
+              $('conn-subtitle').textContent = '已加入房間 ' + code;
+              conn.send({ type: 'JOIN', id: myId, name: myName, color: selectedColor });
             });
-            hostConn.on('data', (data) => handleMessage(data, null));
-            hostConn.on('error', (err) => {
+            conn.on('data', (data) => handleMessage(data, null));
+            conn.on('error', () => {
               isJoining = false;
               $('btn-join-room').disabled = false;
               setConnBadge('連線失敗', 'err');
-              showHomeError('與房主連線失敗（' + (err && err.type ? err.type : '網路錯誤') + '）。請確認房號與 QR Code。');
+              showHomeError('無法連上房間 ' + code + '，請確認房主仍在線上。');
             });
-            hostConn.on('close', () => {
+            conn.on('close', () => {
               if (state.phase !== 'home') {
                 setConnBadge('已斷線', 'err');
                 $('conn-subtitle').textContent = '與房主連線中斷';
@@ -670,12 +630,11 @@
           peer.on('error', (err) => {
             isJoining = false;
             $('btn-join-room').disabled = false;
-            if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
             setConnBadge('連線失敗', 'err');
             if (err && err.type === 'peer-unavailable') {
-              showHomeError('找不到該房間（peer-unavailable）：請請房主重新產生 QR Code 再掃碼加入。');
+              showHomeError('找不到房間 ' + code + '，請請房主確認已開啟房間或重新建立。');
             } else {
-              showHomeError('PeerJS 連線錯誤（' + (err && err.type ? err.type : '未知錯誤') + '），請檢查網路或稍後再試。');
+              showHomeError('連線失敗（' + (err && err.type ? err.type : '網路錯誤') + '）。');
             }
           });
         } catch (e) {
@@ -693,7 +652,6 @@
           state = msg.state;
           isJoining = false;
           $('btn-join-room').disabled = false;
-          if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
           setConnBadge('已連線', 'ok');
           $('conn-subtitle').textContent = '房號 ' + roomCode + ' 連線中';
           if (state.lastGuessSeq > prevSeq && state.lastGuess && myId !== state.guesserId) {
@@ -837,8 +795,7 @@
       function renderQR() {
         const el = $('qrcode');
         el.innerHTML = '';
-        const baseUrl = location.href.split('?')[0];
-        const url = `${baseUrl}?room=${encodeURIComponent(roomCode)}&peer=${encodeURIComponent(hostPeerId)}`;
+        const url = `${location.origin}${location.pathname}?room=${encodeURIComponent(roomCode)}`;
         try { new QRCode(el, { text: url, width: 148, height: 148 }); } catch (e) {}
       }
 
@@ -1138,13 +1095,8 @@
 
       const params = new URLSearchParams(location.search);
       const qRoom = params.get('room');
-      const qPeer = params.get('peer');
       if (qRoom && /^\d{4}$/.test(qRoom)) {
         $('input-room-code').value = qRoom;
-      }
-      if (qPeer && qPeer.startsWith('pikto-hk-')) {
-        qrPeerIdFromUrl = qPeer;
-        $('qr-peer-hint').classList.remove('hidden');
       }
 
       renderColorPicker();
