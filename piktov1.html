@@ -93,7 +93,6 @@
     input, textarea, select {
       color: #ffffff !important;
       background-color: #1e293b !important;
-      border: 1px solid #475569 !important;
     }
     input::placeholder, textarea::placeholder {
       color: #94a3b8 !important;
@@ -193,8 +192,8 @@
         </div>
         <h2 class="text-2xl font-black mb-1">用最少筆畫贏得猜題！</h2>
         <p class="text-xs text-slate-500 leading-relaxed">
-          每回合由一位玩家自訂 <span class="font-bold text-[#1E293B]">1～4 個字</span> 題目。<br/>
-          只能畫 <span class="font-bold text-[#1E293B]">直線</span> 與 <span class="font-bold text-[#1E293B]">圓形</span>，猜對即得 <span class="font-bold text-[#FF6B6B]">+2 分</span>！
+          只能畫 <span class="font-bold text-[#1E293B]">直線</span> 與 <span class="font-bold text-[#1E293B]">圓形</span>，每畫一筆算 1 筆。<br/>
+          筆畫越少的畫家越早揭曉，猜對即得 <span class="font-bold text-[#FF6B6B]">+2 分</span>！
         </p>
       </div>
 
@@ -202,7 +201,7 @@
       <div class="board-card p-4 bg-white">
         <label for="input-nickname" class="block text-xs font-black text-slate-600 mb-1.5">你的暱稱</label>
         <input id="input-nickname" type="text" maxlength="10" placeholder="輸入好記的暱稱（例：小畫家）"
-          class="w-full px-3.5 py-2.5 rounded-xl font-bold text-base focus:outline-none focus:ring-2 focus:ring-[#2EC4B6]" />
+          class="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#1E293B] font-bold text-base focus:outline-none focus:ring-2 focus:ring-[#2EC4B6]" />
 
         <label class="block text-xs font-black text-slate-600 mt-3 mb-1.5">選擇代表色</label>
         <div id="color-picker" class="flex flex-wrap gap-2"></div>
@@ -217,7 +216,7 @@
         <label for="input-room-code" class="block text-xs font-black text-slate-600 mb-1.5">或輸入 4 碼房號加入</label>
         <div class="flex gap-2">
           <input id="input-room-code" type="text" maxlength="4" placeholder="例如：AB12" autocapitalize="characters"
-            class="flex-1 px-3 py-2.5 rounded-xl font-black text-lg tracking-widest uppercase text-center focus:outline-none focus:ring-2 focus:ring-[#FFB703]" />
+            class="flex-1 px-3 py-2.5 rounded-xl border-2 border-[#1E293B] font-black text-lg tracking-widest uppercase text-center focus:outline-none focus:ring-2 focus:ring-[#FFB703]" />
           <button type="button" id="btn-join-room" class="btn-ink px-5 bg-[#2EC4B6] text-white text-base whitespace-nowrap">
             加入
           </button>
@@ -259,31 +258,39 @@
         <div id="lobby-players-list" class="grid grid-cols-2 gap-2"></div>
       </div>
 
-      <!-- Host Settings Panel (NO difficulty selector!) -->
+      <!-- Host Settings Panel (Hidden for Guests) -->
       <div id="host-settings-panel" class="hidden board-card p-4 bg-white flex flex-col gap-3">
         <div class="flex items-center gap-1.5">
           <span class="text-base">⚙️</span>
           <h3 class="font-black text-sm">房主遊戲設定</h3>
         </div>
 
+        <!-- Difficulty -->
+        <div>
+          <p class="text-xs font-bold text-slate-500 mb-1.5">題目難度</p>
+          <div class="grid grid-cols-3 gap-1.5" id="setting-difficulty">
+            <button type="button" data-val="easy" class="setting-btn btn-ink py-2 px-1 text-xs">天使簡單</button>
+            <button type="button" data-val="normal" class="setting-btn btn-ink py-2 px-1 text-xs">混合標準</button>
+            <button type="button" data-val="hard" class="setting-btn btn-ink py-2 px-1 text-xs">惡魔困難</button>
+          </div>
+        </div>
+
         <!-- Rounds per Guesser -->
         <div>
           <p class="text-xs font-bold text-slate-500 mb-1.5">輪替次數</p>
-          <div class="grid grid-cols-3 gap-1.5" id="setting-rounds">
-            <button type="button" data-val="1" class="setting-btn btn-ink py-2 px-1 text-xs">1 輪</button>
-            <button type="button" data-val="2" class="setting-btn btn-ink py-2 px-1 text-xs">2 輪</button>
-            <button type="button" data-val="3" class="setting-btn btn-ink py-2 px-1 text-xs">3 輪</button>
+          <div class="grid grid-cols-2 gap-1.5" id="setting-rounds">
+            <button type="button" data-val="1" class="setting-btn btn-ink py-2 px-2 text-xs">1輪（每人當1次猜題）</button>
+            <button type="button" data-val="2" class="setting-btn btn-ink py-2 px-2 text-xs">2輪（適合3–4人）</button>
           </div>
         </div>
 
         <!-- Timer -->
         <div>
           <p class="text-xs font-bold text-slate-500 mb-1.5">繪畫限時</p>
-          <div class="grid grid-cols-4 gap-1.5" id="setting-timer">
-            <button type="button" data-val="45" class="setting-btn btn-ink py-2 px-1 text-xs">45 秒</button>
+          <div class="grid grid-cols-3 gap-1.5" id="setting-timer">
+            <button type="button" data-val="0" class="setting-btn btn-ink py-2 px-1 text-xs">不限時</button>
             <button type="button" data-val="60" class="setting-btn btn-ink py-2 px-1 text-xs">60 秒</button>
             <button type="button" data-val="90" class="setting-btn btn-ink py-2 px-1 text-xs">90 秒</button>
-            <button type="button" data-val="0" class="setting-btn btn-ink py-2 px-1 text-xs">無限</button>
           </div>
         </div>
 
@@ -299,97 +306,19 @@
       </div>
     </section>
 
-    <!-- ===================== VIEW: SETTING WORD PHASE (出題階段) ===================== -->
-    <section id="view-setting-word" class="hidden flex-1 flex flex-col gap-3 pb-4">
-      <div class="board-card-sm px-3 py-2 bg-white flex items-center justify-between text-xs font-bold">
-        <div>
-          <span class="text-slate-500">回合</span>
-          <span id="sw-round-info" class="font-black text-[#1E293B] ml-0.5">1/3</span>
-        </div>
-        <div class="px-2 py-0.5 rounded-full bg-[#FEF3C7] border border-[#1E293B] font-black">
-          ✍️ 出題階段
-        </div>
-      </div>
-
-      <!-- Role Summary Bar -->
-      <div class="grid grid-cols-2 gap-2">
-        <div class="board-card-sm p-2.5 bg-[#FFFBEB] flex items-center gap-2">
-          <div id="sw-setter-avatar" class="w-8 h-8 rounded-full border-2 border-[#1E293B] flex-shrink-0 flex items-center justify-center text-white text-xs font-black">?</div>
-          <div class="min-w-0">
-            <p class="text-[10px] font-bold text-slate-500">本回合出題者</p>
-            <p id="sw-setter-name" class="font-black text-xs truncate">--</p>
-          </div>
-        </div>
-        <div class="board-card-sm p-2.5 bg-[#E0F2FE] flex items-center gap-2">
-          <div id="sw-guesser-avatar" class="w-8 h-8 rounded-full border-2 border-[#1E293B] flex-shrink-0 flex items-center justify-center text-white text-xs font-black">?</div>
-          <div class="min-w-0">
-            <p class="text-[10px] font-bold text-slate-500">本回合估題者</p>
-            <p id="sw-guesser-name" class="font-black text-xs truncate">--</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Word Setter Input Box (shown ONLY to Word Setter) -->
-      <div id="sw-setter-panel" class="hidden flex-1 flex flex-col justify-center">
-        <div class="board-card p-5 bg-white">
-          <div class="text-center mb-4">
-            <span class="inline-block px-3 py-0.5 rounded-full bg-[#FEF3C7] border border-[#1E293B] text-xs font-black mb-2">
-              🎯 輪到你出題了！
-            </span>
-            <h2 class="text-xl font-black mb-1">輸入本回合題目</h2>
-            <p class="text-xs text-slate-500">
-              請輸入 <span class="font-bold text-[#FF6B6B]">1 至 4 個字</span> 的題目，<br/>
-              估題者看不到，其他畫家（含你）會一起畫它！
-            </p>
-          </div>
-
-          <label for="input-custom-word" class="block text-xs font-black text-slate-600 mb-1.5">
-            題目內容（1～4 個字）
-          </label>
-          <input id="input-custom-word" type="text" placeholder="例如：貓咪、雨傘、飛機"
-            class="w-full px-4 py-3 rounded-xl font-black text-xl text-center tracking-widest focus:outline-none focus:ring-2 focus:ring-[#2EC4B6]" />
-
-          <div class="flex items-center justify-between mt-2 mb-4 px-1">
-            <p id="sw-validation-msg" class="text-xs font-bold text-slate-400">請輸入 1～4 個字</p>
-            <span id="sw-char-count" class="text-xs font-black text-slate-500">0 / 4</span>
-          </div>
-
-          <button type="button" id="btn-submit-word" class="btn-ink w-full py-3.5 bg-[#2EC4B6] text-white text-lg">
-            確認出題，開始作畫！
-          </button>
-        </div>
-      </div>
-
-      <!-- Waiting Screen (shown to Guesser & other drawers) -->
-      <div id="sw-waiting-panel" class="hidden flex-1 flex flex-col justify-center">
-        <div class="board-card p-6 bg-white text-center">
-          <div class="w-16 h-16 mx-auto rounded-2xl bg-[#FEF3C7] border-2 border-[#1E293B] shadow-[3px_3px_0_#1E293B] flex items-center justify-center text-3xl mb-3">
-            ✍️
-          </div>
-          <span id="sw-wait-role-badge" class="inline-block px-3 py-0.5 rounded-full bg-[#E0F2FE] border border-[#1E293B] text-xs font-black mb-2">
-            你是本回合畫家
-          </span>
-          <h2 class="text-xl font-black mb-1">等待出題者輸入題目...</h2>
-          <p class="text-xs text-slate-500">
-            <span id="sw-wait-setter-inline" class="font-black text-[#1E293B]">--</span> 正在設定本回合的 1～4 字題目
-          </p>
-        </div>
-      </div>
-    </section>
-
     <!-- ===================== VIEW: DRAWING PHASE ===================== -->
     <section id="view-drawing" class="hidden flex-1 flex flex-col gap-2.5 pb-3">
       <div class="board-card-sm px-3 py-2 bg-white flex items-center justify-between text-xs font-bold">
         <div>
           <span class="text-slate-500">回合</span>
-          <span id="draw-round-info" class="font-black text-[#1E293B] ml-0.5">1/3</span>
+          <span id="draw-round-info" class="font-black text-[#1E293B] ml-0.5">1/4</span>
         </div>
         <div id="draw-timer-badge" class="hidden px-2.5 py-0.5 rounded-full bg-[#FEF3C7] border border-[#1E293B] text-[#1E293B] font-black">
           ⏱ <span id="draw-timer-sec">--</span>s
         </div>
         <div>
           <span class="text-slate-500">已完成</span>
-          <span id="draw-progress-text" class="font-black text-[#2EC4B6] ml-0.5">0/2</span>
+          <span id="draw-progress-text" class="font-black text-[#2EC4B6] ml-0.5">0/3</span>
         </div>
       </div>
 
@@ -404,7 +333,7 @@
             🤔
           </div>
           <span class="inline-block px-3 py-0.5 rounded-full bg-[#FEF3C7] border border-[#1E293B] text-xs font-black mb-2">
-            你是本回合的估題者
+            你是本回合的猜題者
           </span>
           <h2 class="text-xl font-black mb-1">請等待畫家們作畫...</h2>
           <p class="text-xs text-slate-500">
@@ -429,9 +358,9 @@
       <div id="drawing-drawer-view" class="hidden flex-1 flex flex-col gap-2">
         <div class="board-card-sm px-3.5 py-2.5 bg-[#FFFBEB] flex items-center justify-between">
           <div>
-            <span id="draw-setter-tag" class="hidden text-[10px] font-black px-2 py-0.5 rounded-full border border-[#1E293B] mr-1.5 bg-[#E0F2FE] text-[#1E293B]">你出的題</span>
+            <span id="draw-diff-badge" class="inline-block text-[10px] font-black px-2 py-0.5 rounded-full border border-[#1E293B] mr-1.5">天使簡單</span>
             <span class="text-xs font-bold text-slate-500">題目：</span>
-            <span id="draw-secret-word" class="text-xl font-black text-[#1E293B] tracking-wide">----</span>
+            <span id="draw-secret-word" class="text-xl font-black text-[#1E293B] tracking-wide">太陽</span>
           </div>
           <div class="text-right">
             <p class="text-[10px] font-bold text-slate-500 leading-none">目前筆畫數</p>
@@ -486,11 +415,11 @@
     <section id="view-reveal" class="hidden flex-1 flex flex-col gap-3 pb-4">
       <div class="board-card-sm px-3 py-2 bg-white flex items-center justify-between text-xs font-bold">
         <div>
-          <span class="text-slate-500">估題者：</span>
+          <span class="text-slate-500">猜題者：</span>
           <span id="reveal-guesser-name" class="font-black text-[#1E293B]">--</span>
         </div>
         <div class="px-2 py-0.5 rounded-full bg-[#E0F2FE] border border-[#1E293B] font-black">
-          第 <span id="reveal-step-text">1/2</span> 張揭曉
+          第 <span id="reveal-step-text">1/3</span> 張揭曉
         </div>
       </div>
 
@@ -523,18 +452,17 @@
         <label for="input-guess-text" class="block text-xs font-black mb-1.5">輸入你的猜測（也可直接口頭喊出！）</label>
         <div class="flex gap-2">
           <input id="input-guess-text" type="text" maxlength="20" placeholder="我覺得答案是..."
-            class="flex-1 px-3 py-2 rounded-xl font-bold text-sm focus:outline-none" />
+            class="flex-1 px-3 py-2 rounded-xl border-2 border-[#1E293B] font-bold text-sm focus:outline-none" />
           <button type="button" id="btn-send-guess" class="btn-ink px-4 bg-[#4361EE] text-white text-sm">送出</button>
         </div>
       </div>
 
       <div id="reveal-last-guess-banner" class="hidden board-card-sm px-3 py-2 bg-white flex items-center gap-2">
         <span class="text-base">💬</span>
-        <span class="text-xs font-bold text-slate-500">估題者猜：</span>
+        <span class="text-xs font-bold text-slate-500">猜題者猜：</span>
         <span id="reveal-last-guess-text" class="text-sm font-black text-[#4361EE]"></span>
       </div>
 
-      <!-- Judge Box: visible ONLY to Host or Word Setter (never Guesser) -->
       <div id="reveal-judge-box" class="hidden grid grid-cols-2 gap-2.5">
         <button type="button" id="btn-judge-correct" class="btn-ink py-3.5 bg-[#2EC4B6] text-white text-base">
           ✅ 猜對了！
@@ -542,9 +470,6 @@
         <button type="button" id="btn-judge-wrong" class="btn-ink py-3.5 bg-[#FF6B6B] text-white text-sm">
           ❌ 猜錯，下一張
         </button>
-      </div>
-      <div id="reveal-wait-judge-note" class="hidden board-card-sm px-3 py-2 bg-slate-50 text-center text-xs font-bold text-slate-500">
-        由房主或出題者判定猜題結果
       </div>
     </section>
 
@@ -554,8 +479,8 @@
         <p id="summary-result-badge" class="inline-block px-3 py-0.5 rounded-full text-xs font-black border border-[#1E293B] mb-2">
           🎉 猜對了！
         </p>
-        <p class="text-xs font-bold text-slate-500">本回合謎底（出題者：<span id="summary-setter-name">--</span>）</p>
-        <h2 id="summary-answer" class="text-3xl font-black text-[#1E293B] my-1">----</h2>
+        <p class="text-xs font-bold text-slate-500">本回合謎底</p>
+        <h2 id="summary-answer" class="text-3xl font-black text-[#1E293B] my-1">太陽</h2>
         <p id="summary-score-detail" class="text-xs font-bold text-[#2EC4B6] mt-1"></p>
       </div>
 
@@ -594,24 +519,44 @@
 
   </div>
 
-  <!-- Game Logic -->
+  <!-- Game Logic (No external-module-blocking failures; dynamic Firebase import with BroadcastChannel fallback) -->
   <script>
     (function () {
       'use strict';
 
       // =========================================================================
-      // 1. CONSTANTS
+      // 1. WORD BANK (134 Traditional Chinese Words)
       // =========================================================================
+      const WORD_BANK = {
+        easy: [
+          "太陽", "雨傘", "雪人", "眼鏡", "氣球", "貓咪", "小魚", "房子", "大樹", "蛋糕",
+          "飛機", "帆船", "火箭", "鑰匙", "鬧鐘", "腳踏車", "蘋果", "漢堡", "電視", "吉他",
+          "月亮", "星星", "彩虹", "愛心", "閃電", "花朵", "蝴蝶", "兔子", "烏龜", "小鳥",
+          "冰淇淋", "香蕉", "西瓜", "棒棒糖", "Pizza", "杯子", "湯匙", "叉子", "刀子", "碗",
+          "椅子", "桌子", "檯燈", "沙發", "床", "門", "窗戶", "樓梯", "時鐘", "電腦",
+          "手機", "相機", "耳機", "麥克風", "雨滴", "雪花", "雲朵", "高山", "河流", "橋樑",
+          "汽車", "公車", "火車", "紅綠燈", "帽子", "鞋子", "襪子", "襯衫", "領帶", "鑽石"
+        ],
+        hard: [
+          "自由女神", "雲霄飛車", "潛水艇", "旋轉木馬", "摩天輪", "火山爆發", "機器人", "獨角獸",
+          "聖誕老人", "電影院", "太空人", "露營", "釣魚", "滑板", "籃球架", "金字塔",
+          "比薩斜塔", "艾菲爾鐵塔", "長頸鹿", "袋鼠", "無尾熊", "企鵝", "章魚", "鯊魚",
+          "恐龍", "直升機", "熱氣球", "郵輪", "風車", "燈塔", "城堡", "海盜船",
+          "魔法師", "忍者", "超級英雄", "天使", "吸血鬼", "鬼屋", "迷宮", "瑜珈",
+          "拔河", "衝浪", "滑雪", "攀岩", "射箭", "保齡球", "桌球", "網球拍",
+          "小提琴", "鋼琴", "爵士鼓", "喇叭", "壽司", "拉麵", "珍珠奶茶", "火鍋",
+          "烤肉", "野餐", "生日派對", "結婚典禮", "畢業典禮", "圖書館", "超市", "遊樂園"
+        ]
+      };
+
       const AVATAR_COLORS = [
         "#FF6B6B", "#2EC4B6", "#FFB703", "#4361EE",
         "#9B5DE5", "#F15BB5", "#00BBF9", "#00F5D4",
         "#FB8500", "#8AC926", "#E63946"
       ];
 
-      const STORAGE_PREFIX = 'pikto_rooms_v2_';
-
       // =========================================================================
-      // 2. STATE & STORAGE ADAPTER (Firestore + BroadcastChannel/localStorage Fallback)
+      // 2. STATE & STORAGE ADAPTER (Firestore with BroadcastChannel Fallback)
       // =========================================================================
       const appId = typeof __app_id !== 'undefined' ? __app_id : 'pikto-default-app';
       let firebaseConfig = null;
@@ -627,57 +572,18 @@
       }
 
       let useCloud = false;
-      let fb = null;
+      let fb = null; // Holds Firebase SDK functions when loaded
       let db = null;
       let auth = null;
       let currentUser = {
         uid: 'u_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
       };
 
+      // Local fallback room store + BroadcastChannel for multi-tab sync
       const localStore = {
-        rooms: {},
-        drawings: {}
+        rooms: {},      // { [code]: roomObj }
+        drawings: {}    // { [code]: { [uid]: drawingObj } }
       };
-
-      function persistLocalRoom(code, data) {
-        localStore.rooms[code] = data;
-        try {
-          localStorage.setItem(STORAGE_PREFIX + code, JSON.stringify(data));
-        } catch {}
-      }
-
-      function readLocalRoom(code) {
-        if (localStore.rooms[code]) return localStore.rooms[code];
-        try {
-          const raw = localStorage.getItem(STORAGE_PREFIX + code);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            localStore.rooms[code] = parsed;
-            return parsed;
-          }
-        } catch {}
-        return null;
-      }
-
-      function persistLocalDrawings(code) {
-        try {
-          localStorage.setItem(STORAGE_PREFIX + 'draw_' + code, JSON.stringify(localStore.drawings[code] || {}));
-        } catch {}
-      }
-
-      function readLocalDrawings(code) {
-        if (localStore.drawings[code]) return localStore.drawings[code];
-        try {
-          const raw = localStorage.getItem(STORAGE_PREFIX + 'draw_' + code);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            localStore.drawings[code] = parsed;
-            return parsed;
-          }
-        } catch {}
-        return {};
-      }
-
       let bc = null;
       try {
         if (typeof BroadcastChannel !== 'undefined') {
@@ -685,7 +591,7 @@
           bc.onmessage = (ev) => {
             const msg = ev.data || {};
             if (msg.type === 'room_update' && msg.code) {
-              persistLocalRoom(msg.code, msg.data);
+              localStore.rooms[msg.code] = msg.data;
               if (currentRoomCode === msg.code) {
                 roomData = msg.data;
                 renderCurrentState();
@@ -697,7 +603,6 @@
               } else {
                 localStore.drawings[msg.code][msg.uid] = msg.data;
               }
-              persistLocalDrawings(msg.code);
               if (currentRoomCode === msg.code) {
                 roomDrawings = { ...localStore.drawings[msg.code] };
                 onDrawingsChanged();
@@ -724,7 +629,6 @@
       let hasSubmittedThisRound = false;
       let timerInterval = null;
       let lastProcessedRound = -1;
-      let lastProcessedStatus = null;
       let renderedQrForCode = null;
 
       const $ = (id) => document.getElementById(id);
@@ -772,7 +676,7 @@
       }
 
       function showView(viewId) {
-        ['view-loading', 'view-home', 'view-lobby', 'view-setting-word', 'view-drawing', 'view-reveal', 'view-summary', 'view-gameover']
+        ['view-loading', 'view-home', 'view-lobby', 'view-drawing', 'view-reveal', 'view-summary', 'view-gameover']
           .forEach(id => {
             const el = $(id);
             if (el) el.classList.add('hidden');
@@ -804,18 +708,22 @@
         return code;
       }
 
+      function pickWordWithBadge(difficulty) {
+        let actualDiff = difficulty;
+        if (difficulty === 'normal') actualDiff = Math.random() < 0.5 ? 'easy' : 'hard';
+        const list = WORD_BANK[actualDiff] || WORD_BANK.easy;
+        return {
+          word: list[Math.floor(Math.random() * list.length)],
+          wordDiff: actualDiff
+        };
+      }
+
       function isHost() {
         return !!(roomData && currentUser && roomData.hostId === currentUser.uid);
       }
 
-      function canJudge() {
-        if (!roomData || !currentUser) return false;
-        if (roomData.guesserId === currentUser.uid) return false;
-        return isHost() || roomData.wordSetterId === currentUser.uid;
-      }
-
       // =========================================================================
-      // 4. DATA LAYER (Cloud Firestore or Local BroadcastChannel + localStorage)
+      // 4. DATA LAYER (Cloud Firestore or Local BroadcastChannel)
       // =========================================================================
       function applyNestedUpdate(obj, patch) {
         const out = JSON.parse(JSON.stringify(obj || {}));
@@ -840,7 +748,7 @@
         if (useCloud && fb && db) {
           await fb.setDoc(fb.doc(db, 'artifacts', appId, 'public', 'data', 'pikto_rooms', code), data);
         } else {
-          persistLocalRoom(code, data);
+          localStore.rooms[code] = data;
           if (bc) bc.postMessage({ type: 'room_update', code, data });
           if (currentRoomCode === code) {
             roomData = data;
@@ -854,16 +762,15 @@
           const snap = await fb.getDoc(fb.doc(db, 'artifacts', appId, 'public', 'data', 'pikto_rooms', code));
           return snap.exists() ? snap.data() : null;
         }
-        return readLocalRoom(code);
+        return localStore.rooms[code] || null;
       }
 
       async function patchRoom(code, patch) {
         if (useCloud && fb && db) {
           await fb.updateDoc(fb.doc(db, 'artifacts', appId, 'public', 'data', 'pikto_rooms', code), patch);
         } else {
-          const current = readLocalRoom(code) || {};
-          const next = applyNestedUpdate(current, patch);
-          persistLocalRoom(code, next);
+          const next = applyNestedUpdate(localStore.rooms[code], patch);
+          localStore.rooms[code] = next;
           if (bc) bc.postMessage({ type: 'room_update', code, data: next });
           if (currentRoomCode === code) {
             roomData = next;
@@ -878,7 +785,6 @@
         } else {
           if (!localStore.drawings[code]) localStore.drawings[code] = {};
           localStore.drawings[code][uid] = data;
-          persistLocalDrawings(code);
           if (bc) bc.postMessage({ type: 'drawing_update', code, uid, data });
           if (currentRoomCode === code) {
             roomDrawings = { ...localStore.drawings[code] };
@@ -901,7 +807,6 @@
         } else {
           localStore.drawings[code] = {};
           roomDrawings = {};
-          persistLocalDrawings(code);
           if (bc) {
             Object.keys((roomData && roomData.players) || {}).forEach(uid => {
               bc.postMessage({ type: 'drawing_update', code, uid, deleted: true });
@@ -944,8 +849,8 @@
             (err) => console.error('Drawings listener error:', err)
           );
         } else {
-          roomData = readLocalRoom(code);
-          roomDrawings = { ...readLocalDrawings(code) };
+          roomData = localStore.rooms[code] || null;
+          roomDrawings = { ...(localStore.drawings[code] || {}) };
           renderCurrentState();
         }
       }
@@ -1019,22 +924,11 @@
 
         if (status === 'lobby') {
           lastProcessedRound = -1;
-          lastProcessedStatus = 'lobby';
           renderLobby();
           showView('view-lobby');
-        } else if (status === 'setting_word') {
-          if (lastProcessedRound !== roomData.currentRound || lastProcessedStatus !== 'setting_word') {
-            $('input-custom-word').value = '';
-            updateWordValidationUI();
-          }
-          lastProcessedRound = roomData.currentRound;
-          lastProcessedStatus = 'setting_word';
-          renderSettingWordPhase();
-          showView('view-setting-word');
         } else if (status === 'drawing') {
-          if (lastProcessedRound !== roomData.currentRound || lastProcessedStatus !== 'drawing') {
+          if (lastProcessedRound !== roomData.currentRound) {
             lastProcessedRound = roomData.currentRound;
-            lastProcessedStatus = 'drawing';
             myStrokes = [];
             hasSubmittedThisRound = !!roomDrawings[currentUser.uid];
             setTool('line');
@@ -1042,15 +936,12 @@
           renderDrawingPhase();
           showView('view-drawing');
         } else if (status === 'reveal') {
-          lastProcessedStatus = 'reveal';
           renderRevealPhase();
           showView('view-reveal');
         } else if (status === 'round_summary') {
-          lastProcessedStatus = 'round_summary';
           renderSummaryPhase();
           showView('view-summary');
         } else if (status === 'game_over') {
-          lastProcessedStatus = 'game_over';
           renderGameOver();
           showView('view-gameover');
         }
@@ -1080,7 +971,7 @@
             } else {
               qrContainer.textContent = roomData.roomCode;
             }
-          } catch {
+          } catch (e) {
             qrContainer.textContent = roomData.roomCode;
           }
         }
@@ -1118,15 +1009,17 @@
         if (isHost()) {
           $('host-settings-panel').classList.remove('hidden');
           $('guest-waiting-banner').classList.add('hidden');
+          updateSettingBtnStyles('setting-difficulty', roomData.settings.difficulty);
           updateSettingBtnStyles('setting-rounds', String(roomData.settings.roundsPerGuesser));
           updateSettingBtnStyles('setting-timer', String(roomData.settings.drawTimer));
           $('btn-start-game').disabled = count < 3;
         } else {
           $('host-settings-panel').classList.add('hidden');
           $('guest-waiting-banner').classList.remove('hidden');
-          const timerMap = { 0: '無限', 45: '45秒', 60: '60秒', 90: '90秒' };
+          const diffMap = { easy: '天使簡單', normal: '混合標準', hard: '惡魔困難' };
+          const timerMap = { 0: '不限時', 60: '60秒', 90: '90秒' };
           $('guest-settings-summary').textContent =
-            `${roomData.settings.roundsPerGuesser} 輪 ｜ 繪畫限時：${timerMap[roomData.settings.drawTimer] ?? '60秒'}`;
+            `難度：${diffMap[roomData.settings.difficulty]} ｜ ${roomData.settings.roundsPerGuesser}輪 ｜ ${timerMap[roomData.settings.drawTimer]}`;
         }
       }
 
@@ -1140,30 +1033,20 @@
         });
       }
 
-      // Fair rotation: Guesser rotates by +1, Word Setter rotates by +1 offset (guaranteed !== Guesser)
-      function pickRoundRoles(order, roundNum) {
-        const n = order.length;
-        const guesserIdx = (roundNum - 1) % n;
-        const setterIdx = (guesserIdx + 1) % n;
-        return {
-          guesserId: order[guesserIdx],
-          wordSetterId: order[setterIdx]
-        };
-      }
-
       async function startRound(roundNum, totalRounds, order, playersMap) {
-        const { guesserId, wordSetterId } = pickRoundRoles(order, roundNum);
+        const guesserId = order[(roundNum - 1) % order.length];
+        const { word, wordDiff } = pickWordWithBadge(roomData.settings.difficulty);
         await clearDrawingsSubcollection(currentRoomCode);
         await patchRoom(currentRoomCode, {
-          status: 'setting_word',
+          status: 'drawing',
           players: playersMap || roomData.players,
           playerOrder: order,
           currentRound: roundNum,
           totalRounds,
           guesserId,
-          wordSetterId,
-          word: '',
-          roundStartedAt: null,
+          word,
+          wordDiff,
+          roundStartedAt: Date.now(),
           countdownEndsAt: null,
           revealOrder: [],
           revealIndex: 0,
@@ -1174,79 +1057,10 @@
       }
 
       // =========================================================================
-      // 8. SETTING WORD PHASE (出題階段)
-      // =========================================================================
-      function updateWordValidationUI() {
-        const raw = $('input-custom-word').value.trim();
-        const len = raw.length;
-        const countEl = $('sw-char-count');
-        const msgEl = $('sw-validation-msg');
-        const btn = $('btn-submit-word');
-
-        countEl.textContent = `${len} / 4`;
-        if (len === 0) {
-          msgEl.textContent = '請輸入 1～4 個字';
-          msgEl.className = 'text-xs font-bold text-slate-400';
-          countEl.className = 'text-xs font-black text-slate-500';
-          btn.disabled = true;
-        } else if (len > 4) {
-          msgEl.textContent = '⚠️ 超過字數上限！最多只能 4 個字';
-          msgEl.className = 'text-xs font-bold text-[#FF6B6B]';
-          countEl.className = 'text-xs font-black text-[#FF6B6B]';
-          btn.disabled = true;
-        } else {
-          msgEl.textContent = '✅ 字數符合，可以送出！';
-          msgEl.className = 'text-xs font-bold text-[#2EC4B6]';
-          countEl.className = 'text-xs font-black text-[#2EC4B6]';
-          btn.disabled = false;
-        }
-      }
-
-      function renderSettingWordPhase() {
-        if (!roomData || !currentUser) return;
-        const setter = roomData.players[roomData.wordSetterId];
-        const guesser = roomData.players[roomData.guesserId];
-        const isSetter = currentUser.uid === roomData.wordSetterId;
-        const isGuesser = currentUser.uid === roomData.guesserId;
-
-        $('sw-round-info').textContent = `${roomData.currentRound}/${roomData.totalRounds}`;
-
-        if (setter) {
-          $('sw-setter-avatar').style.backgroundColor = setter.color;
-          $('sw-setter-avatar').textContent = setter.name.slice(0, 1);
-          $('sw-setter-name').textContent = setter.name + (isSetter ? ' (你)' : '');
-        }
-        if (guesser) {
-          $('sw-guesser-avatar').style.backgroundColor = guesser.color;
-          $('sw-guesser-avatar').textContent = guesser.name.slice(0, 1);
-          $('sw-guesser-name').textContent = guesser.name + (isGuesser ? ' (你)' : '');
-        }
-
-        if (isSetter) {
-          $('sw-setter-panel').classList.remove('hidden');
-          $('sw-waiting-panel').classList.add('hidden');
-          updateWordValidationUI();
-        } else {
-          $('sw-setter-panel').classList.add('hidden');
-          $('sw-waiting-panel').classList.remove('hidden');
-          $('sw-wait-setter-inline').textContent = setter ? setter.name : '--';
-          const badge = $('sw-wait-role-badge');
-          if (isGuesser) {
-            badge.textContent = '🤔 你是本回合估題者';
-            badge.className = 'inline-block px-3 py-0.5 rounded-full bg-[#FEF3C7] border border-[#1E293B] text-xs font-black mb-2';
-          } else {
-            badge.textContent = '🎨 你是本回合畫家';
-            badge.className = 'inline-block px-3 py-0.5 rounded-full bg-[#E0F2FE] border border-[#1E293B] text-xs font-black mb-2';
-          }
-        }
-      }
-
-      // =========================================================================
-      // 9. DRAWING PHASE & VECTOR CANVAS
+      // 8. DRAWING PHASE & VECTOR CANVAS
       // =========================================================================
       function renderDrawingPhase() {
         const isGuesser = roomData.guesserId === currentUser.uid;
-        const isSetter = roomData.wordSetterId === currentUser.uid;
         $('draw-round-info').textContent = `${roomData.currentRound}/${roomData.totalRounds}`;
 
         if (isGuesser) {
@@ -1257,10 +1071,13 @@
           $('drawing-drawer-view').classList.remove('hidden');
 
           $('draw-secret-word').textContent = roomData.word;
-          if (isSetter) {
-            $('draw-setter-tag').classList.remove('hidden');
+          const badge = $('draw-diff-badge');
+          if (roomData.wordDiff === 'easy') {
+            badge.textContent = '天使簡單';
+            badge.className = 'inline-block text-[10px] font-black px-2 py-0.5 rounded-full border border-[#1E293B] mr-1.5 bg-[#D1FAE5] text-[#065F46]';
           } else {
-            $('draw-setter-tag').classList.add('hidden');
+            badge.textContent = '惡魔困難';
+            badge.className = 'inline-block text-[10px] font-black px-2 py-0.5 rounded-full border border-[#1E293B] mr-1.5 bg-[#FEE2E2] text-[#991B1B]';
           }
 
           const alreadyDone = !!roomDrawings[currentUser.uid] || hasSubmittedThisRound;
@@ -1491,7 +1308,7 @@
       }
 
       // =========================================================================
-      // 10. REVEAL & GUESSING
+      // 9. REVEAL & GUESSING
       // =========================================================================
       function renderRevealPhase() {
         if (!roomData || !currentUser) return;
@@ -1502,7 +1319,6 @@
         const activeDrawing = roomDrawings[activeUid];
         const guesser = roomData.players[roomData.guesserId];
         const isGuesser = roomData.guesserId === currentUser.uid;
-        const allowedToJudge = canJudge();
 
         $('reveal-guesser-name').textContent = guesser ? guesser.name : '--';
         $('reveal-step-text').textContent = `${idx + 1}/${order.length}`;
@@ -1544,19 +1360,12 @@
         if (isGuesser) {
           $('reveal-secret-banner').classList.add('hidden');
           $('reveal-judge-box').classList.add('hidden');
-          $('reveal-wait-judge-note').classList.add('hidden');
           $('reveal-guesser-box').classList.remove('hidden');
         } else {
           $('reveal-secret-banner').classList.remove('hidden');
           $('reveal-secret-word').textContent = roomData.word;
+          $('reveal-judge-box').classList.remove('hidden');
           $('reveal-guesser-box').classList.add('hidden');
-          if (allowedToJudge) {
-            $('reveal-judge-box').classList.remove('hidden');
-            $('reveal-wait-judge-note').classList.add('hidden');
-          } else {
-            $('reveal-judge-box').classList.add('hidden');
-            $('reveal-wait-judge-note').classList.remove('hidden');
-          }
         }
 
         if (roomData.lastGuess) {
@@ -1568,14 +1377,12 @@
       }
 
       // =========================================================================
-      // 11. ROUND SUMMARY & GAME OVER
+      // 10. ROUND SUMMARY & GAME OVER
       // =========================================================================
       function renderSummaryPhase() {
         if (!roomData) return;
         const res = roomData.roundResult || {};
         const badge = $('summary-result-badge');
-        const setter = roomData.players[roomData.wordSetterId];
-        $('summary-setter-name').textContent = setter ? setter.name : '--';
         $('summary-answer').textContent = roomData.word;
 
         if (res.success) {
@@ -1584,7 +1391,7 @@
           badge.textContent = '🎉 猜對了！';
           badge.className = 'inline-block px-3 py-0.5 rounded-full text-xs font-black border border-[#1E293B] mb-2 bg-[#D1FAE5] text-[#065F46]';
           $('summary-score-detail').textContent =
-            `畫家「${artist?.name || ''}」+2 分 ｜ 估題者「${guesser?.name || ''}」+1 分`;
+            `畫家「${artist?.name || ''}」+2 分 ｜ 猜題者「${guesser?.name || ''}」+1 分`;
         } else {
           badge.textContent = '😅 沒人猜中';
           badge.className = 'inline-block px-3 py-0.5 rounded-full text-xs font-black border border-[#1E293B] mb-2 bg-[#FEE2E2] text-[#991B1B]';
@@ -1656,7 +1463,7 @@
       }
 
       // =========================================================================
-      // 12. EVENT BINDINGS
+      // 11. EVENT BINDINGS (All attached cleanly via addEventListener)
       // =========================================================================
       function bindEvents() {
         // Home: Create Room
@@ -1670,6 +1477,7 @@
             hostId: currentUser.uid,
             status: 'lobby',
             settings: {
+              difficulty: 'normal',
               roundsPerGuesser: 1,
               drawTimer: 60
             },
@@ -1686,8 +1494,8 @@
             currentRound: 0,
             totalRounds: 0,
             guesserId: null,
-            wordSetterId: null,
             word: '',
+            wordDiff: 'easy',
             roundStartedAt: null,
             countdownEndsAt: null,
             revealOrder: [],
@@ -1776,7 +1584,12 @@
           ]);
         });
 
-        // Lobby: Host Settings (Rounds & Timer only; NO difficulty)
+        // Lobby: Host Settings
+        document.querySelectorAll('#setting-difficulty .setting-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (isHost()) patchRoom(currentRoomCode, { 'settings.difficulty': btn.dataset.val });
+          });
+        });
         document.querySelectorAll('#setting-rounds .setting-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             if (isHost()) patchRoom(currentRoomCode, { 'settings.roundsPerGuesser': Number(btn.dataset.val) });
@@ -1802,34 +1615,6 @@
             resetPlayers[p.uid] = { ...p, score: 0 };
           });
           await startRound(1, totalRounds, order, resetPlayers);
-        });
-
-        // Setting Word Phase: Validation & Submit
-        $('input-custom-word').addEventListener('input', updateWordValidationUI);
-        $('input-custom-word').addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            $('btn-submit-word').click();
-          }
-        });
-
-        $('btn-submit-word').addEventListener('click', async () => {
-          if (!roomData || currentUser.uid !== roomData.wordSetterId) return;
-          const word = $('input-custom-word').value.trim();
-          if (word.length < 1 || word.length > 4) {
-            updateWordValidationUI();
-            showToast('題目必須是 1～4 個字！', 'warn');
-            $('input-custom-word').focus();
-            return;
-          }
-          await patchRoom(currentRoomCode, {
-            word,
-            status: 'drawing',
-            roundStartedAt: Date.now(),
-            countdownEndsAt: null,
-            updatedAt: Date.now()
-          });
-          showToast('題目已送出，開始作畫！', 'success');
         });
 
         // Drawing Tools
@@ -1923,7 +1708,7 @@
         });
 
         $('btn-judge-correct').addEventListener('click', async () => {
-          if (!canJudge()) return;
+          if (!roomData || roomData.guesserId === currentUser.uid) return;
           const order = roomData.revealOrder || [];
           const activeUid = order[roomData.revealIndex || 0];
           const guesserUid = roomData.guesserId;
@@ -1945,7 +1730,7 @@
         });
 
         $('btn-judge-wrong').addEventListener('click', async () => {
-          if (!canJudge()) return;
+          if (!roomData || roomData.guesserId === currentUser.uid) return;
           const order = roomData.revealOrder || [];
           const nextIdx = (roomData.revealIndex || 0) + 1;
           if (nextIdx >= order.length) {
@@ -1978,9 +1763,6 @@
             status: 'lobby',
             players: resetPlayers,
             currentRound: 0,
-            guesserId: null,
-            wordSetterId: null,
-            word: '',
             revealOrder: [],
             revealIndex: 0,
             lastGuess: '',
@@ -2005,7 +1787,7 @@
       }
 
       // =========================================================================
-      // 13. SAFE INIT (Buttons ALWAYS work immediately; Firebase connects in bg)
+      // 12. SAFE INIT (Buttons ALWAYS work immediately; Firebase connects in bg)
       // =========================================================================
       async function initFirebaseInBackground() {
         if (!firebaseConfig) {
