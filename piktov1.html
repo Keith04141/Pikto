@@ -3,11 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>極簡畫家 Pikto (Firebase 版)</title>
+  <title>極簡畫家 Pikto</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -108,7 +107,7 @@
             極簡畫家 <span class="text-[#ff6b6b]">Pikto</span>
           </div>
           <div id="conn-subtitle" class="text-xs font-bold text-slate-500 truncate">
-            Firebase 雲端同步（直線與圓形的腦洞對決）
+            連線準備中（直線與圓形的腦洞對決）
           </div>
         </div>
       </div>
@@ -362,37 +361,21 @@
     (function () {
       const $ = (id) => document.getElementById(id);
 
-      // TODO: 換成你自己的 Firebase Realtime Database 設定
-      const FIREBASE_CONFIG = {
-        apiKey: 'YOUR_API_KEY',
-        authDomain: 'YOUR_PROJECT.firebaseapp.com',
-        databaseURL: 'https://YOUR_PROJECT-default-rtdb.firebaseio.com',
-        projectId: 'YOUR_PROJECT',
-        storageBucket: 'YOUR_PROJECT.appspot.com',
-        messagingSenderId: 'YOUR_SENDER_ID',
-        appId: 'YOUR_APP_ID'
-      };
-
       const AVATAR_COLORS = [
         '#ff6b6b', '#20c997', '#fab005', '#4c6ef5',
         '#9775fa', '#f06595', '#15aabf', '#20e3b2',
         '#fd7e14', '#82c91e', '#e03131'
       ];
 
-      let db = null;
-      let roomRef = null;
       let selectedColor = AVATAR_COLORS[0];
       let myId = 'p_' + Math.random().toString(36).slice(2, 9);
       let myName = '';
       let isHost = false;
       let roomCode = '';
-      let timerInterval = null;
-      let currentTool = 'line';
-      let myStrokes = [];
-      let isDrawing = false;
-      let startPt = null;
-      let mySubmitted = false;
-      let lastSeenGuessSeq = 0;
+      let peer = null;
+      let conns = [];
+      let hostConn = null;
+      let bc = null;
 
       let state = {
         phase: 'home',
@@ -413,21 +396,12 @@
         urgentTriggered: false
       };
 
-      function initFirebase() {
-        try {
-          if (FIREBASE_CONFIG.apiKey === 'YOUR_API_KEY') {
-            setConnBadge('未填金鑰', 'err');
-            $('conn-subtitle').textContent = '請先填入 FIREBASE_CONFIG';
-            return false;
-          }
-          if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-          db = firebase.database();
-          return true;
-        } catch (e) {
-          setConnBadge('初始化失敗', 'err');
-          return false;
-        }
-      }
+      let timerInterval = null;
+      let currentTool = 'line';
+      let myStrokes = [];
+      let isDrawing = false;
+      let startPt = null;
+      let mySubmitted = false;
 
       function showHomeError(msg) {
         const el = $('home-error');
@@ -475,58 +449,56 @@
         return /^[\u4e00-\u9fff]{1,10}$/.test((str || '').trim());
       }
 
-      function subscribeRoom(code) {
-        if (roomRef) roomRef.off();
-        roomRef = db.ref('pikto_rooms/' + code);
-        roomRef.on('value', (snap) => {
-          const val = snap.val();
-          if (!val || !val.state) return;
-          const prevSeq = lastSeenGuessSeq;
-          state = Object.assign({
-            players: [],
-            drawings: [],
-            settings: { rounds: 1, timer: 0 },
-            lastGuess: '',
-            lastGuessSeq: 0
-          }, val.state);
-          state.players = Array.isArray(state.players) ? state.players : Object.values(state.players || {});
-          state.drawings = (Array.isArray(state.drawings) ? state.drawings : Object.values(state.drawings || {})).map(d => ({
-            playerId: d.playerId,
-            name: d.name,
-            strokes: Array.isArray(d.strokes) ? d.strokes : Object.values(d.strokes || {}),
-            count: Number(d.count || 0),
-            submitted: !!d.submitted
-          }));
-          if (state.lastGuessSeq > prevSeq && state.lastGuess && myId !== state.guesserId) {
-            showGuessToast(state.lastGuess);
-          }
-          lastSeenGuessSeq = state.lastGuessSeq || 0;
-          setConnBadge('雲端已連線', 'ok');
-          $('conn-subtitle').textContent = '房號 ' + code + ' 同步中';
-          render();
-        });
+      function initBroadcast(code) {
+        try {
+          if (bc) bc.close();
+          bc = new BroadcastChannel('pikto_room_' + code);
+          bc.onmessage = (ev) => handleMessage(ev.data, null);
+        } catch (e) {}
       }
 
-      function saveRoomState() {
-        if (!roomRef) return Promise.resolve();
-        return roomRef.set({
-          hostId: isHost ? myId : state.hostId,
-          updatedAt: Date.now(),
-          state
+      function broadcast(msg) {
+        conns.forEach(c => {
+          try { if (c.open) c.send(msg); } catch (e) {}
         });
+        try { if (bc) bc.postMessage(msg); } catch (e) {}
+      }
+
+      function broadcastState() {
+        if (!isHost) return;
+        broadcast({ type: 'state', state });
+        render();
+      }
+
+      function sendToHost(msg) {
+        if (isHost) {
+          handleMessage(msg, null);
+          return;
+        }
+        if (hostConn && hostConn.open) {
+          hostConn.send(msg);
+          return;
+        }
+        try { if (bc) bc.postMessage(msg); } catch (e) {}
+      }
+
+      function cleanupPeer() {
+        if (hostConn) { try { hostConn.close(); } catch (e) {} hostConn = null; }
+        conns.forEach(c => { try { c.close(); } catch (e) {} });
+        conns = [];
+        if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
       }
 
       function createRoom() {
         const name = $('input-nickname').value.trim();
         if (!name) return showHomeError('請先輸入暱稱再建立房間');
-        if (!initFirebase()) return showHomeError('請先在程式碼填入 Firebase Realtime Database 設定');
         clearHomeError();
+        cleanupPeer();
 
-        myName = name;
         isHost = true;
+        myName = name;
         roomCode = String(Math.floor(1000 + Math.random() * 9000));
         state = {
-          hostId: myId,
           phase: 'lobby',
           players: [{ id: myId, name: myName, color: selectedColor, score: 0 }],
           settings: { rounds: 1, timer: 0 },
@@ -545,59 +517,170 @@
           urgentTriggered: false
         };
 
+        initBroadcast(roomCode);
         setConnBadge('建房中', 'busy');
-        subscribeRoom(roomCode);
-        saveRoomState().then(() => {
-          renderQR();
-          render();
-        }).catch(() => {
-          setConnBadge('寫入失敗', 'err');
-          showHomeError('無法寫入 Firebase，請檢查 Database URL 與 Rules。');
-        });
+        $('conn-subtitle').textContent = `正在開啟房間 ${roomCode}…`;
+        render();
+
+        try {
+          if (typeof Peer !== 'undefined') {
+            peer = new Peer('pikto-' + roomCode);
+            peer.on('open', () => {
+              setConnBadge('連線就緒', 'ok');
+              $('conn-subtitle').textContent = `房間 ${roomCode} 已開啟（最多 11 人）`;
+            });
+            peer.on('connection', (conn) => {
+              if (state.players.length >= 11) {
+                conn.close();
+                return;
+              }
+              conns.push(conn);
+              conn.on('open', () => {
+                conn.send({ type: 'state', state });
+              });
+              conn.on('data', (data) => handleMessage(data, conn));
+              conn.on('close', () => {
+                conns = conns.filter(c => c !== conn);
+              });
+            });
+            peer.on('error', () => {
+              setConnBadge('本機同步', 'err');
+              $('conn-subtitle').textContent = 'PeerJS 未連線，可改用同裝置分頁測試';
+            });
+          } else {
+            setConnBadge('本機同步', 'err');
+          }
+        } catch (e) {
+          setConnBadge('本機同步', 'err');
+        }
       }
 
       function joinRoom() {
         const name = $('input-nickname').value.trim();
         const code = $('input-room-code').value.trim();
-        if (!name || !/^\d{4}$/.test(code)) return showHomeError('請輸入暱稱與 4 碼數字房號');
-        if (!initFirebase()) return showHomeError('請先在程式碼填入 Firebase Realtime Database 設定');
+        if (!name || code.length !== 4) return showHomeError('請輸入暱稱與 4 位數房號');
         clearHomeError();
+        cleanupPeer();
 
-        myName = name;
         isHost = false;
+        myName = name;
         roomCode = code;
-        setConnBadge('加入中', 'busy');
+        initBroadcast(roomCode);
+        setConnBadge('連線中', 'busy');
+        $('conn-subtitle').textContent = `正在連線至房間 ${code}…`;
 
-        const ref = db.ref('pikto_rooms/' + code);
-        ref.get().then((snap) => {
-          const val = snap.val();
-          if (!val || !val.state) {
-            setConnBadge('找不到房', 'err');
-            return showHomeError('找不到房間 ' + code + '，請確認房號或請房主重開。');
+        try {
+          if (typeof Peer === 'undefined') {
+            setConnBadge('本機同步', 'err');
+            return showHomeError('找不到 PeerJS 套件，僅支援同裝置分頁同步。');
           }
-          const currentState = val.state;
-          const players = Array.isArray(currentState.players) ? currentState.players : Object.values(currentState.players || {});
-          if (!players.some(p => p.id === myId)) {
-            if (players.length >= 11) return showHomeError('房間已滿（上限 11 人）');
-            players.push({ id: myId, name: myName, color: selectedColor, score: 0 });
-          }
-          currentState.players = players;
-          return ref.set({
-            hostId: val.hostId,
-            updatedAt: Date.now(),
-            state: currentState
-          }).then(() => {
-            subscribeRoom(code);
+          peer = new Peer();
+          peer.on('open', () => {
+            const conn = peer.connect('pikto-' + code);
+            hostConn = conn;
+            conn.on('open', () => {
+              setConnBadge('已連線', 'ok');
+              $('conn-subtitle').textContent = `已加入房間 ${code}`;
+              conn.send({ type: 'join', id: myId, name: myName, color: selectedColor });
+            });
+            conn.on('data', (data) => handleMessage(data, null));
+            conn.on('error', () => {
+              setConnBadge('連線失敗', 'err');
+              showHomeError(`無法連上房間 ${code}，請確認房主仍在線上。`);
+            });
           });
-        }).catch(() => {
+          peer.on('error', () => {
+            setConnBadge('連線失敗', 'err');
+            showHomeError(`找不到房間 ${code}，請請房主重新建立房間。`);
+          });
+        } catch (e) {
           setConnBadge('連線失敗', 'err');
-          showHomeError('加入房間失敗，請檢查網路與 Firebase Rules。');
-        });
+        }
+      }
+
+      function handleMessage(msg, conn) {
+        if (!msg || !msg.type) return;
+        if (msg.type === 'state' && !isHost) {
+          const prevSeq = state.lastGuessSeq || 0;
+          state = msg.state;
+          setConnBadge('已連線', 'ok');
+          if (state.lastGuessSeq > prevSeq && state.lastGuess && myId !== state.guesserId) {
+            showGuessToast(state.lastGuess);
+          }
+          render();
+          return;
+        }
+        if (!isHost) return;
+
+        if (msg.type === 'join') {
+          if (!state.players.find(p => p.id === msg.id) && state.players.length < 11) {
+            state.players.push({ id: msg.id, name: msg.name || '玩家', color: msg.color || '#20c997', score: 0 });
+          }
+          broadcastState();
+        } else if (msg.type === 'submit_word') {
+          if (state.phase !== 'prompt' || !isValidChineseWord(msg.word)) return;
+          state.word = msg.word.trim();
+          state.phase = 'draw';
+          state.drawings = state.players
+            .filter(p => p.id !== state.guesserId)
+            .map(p => ({ playerId: p.id, name: p.name, strokes: [], count: 0, submitted: false }));
+          state.urgentTriggered = false;
+          state.timerLeft = state.settings.timer > 0 ? state.settings.timer : 0;
+          startHostTimer();
+          broadcastState();
+        } else if (msg.type === 'submit_drawing') {
+          if (state.phase !== 'draw') return;
+          const d = state.drawings.find(x => x.playerId === msg.id);
+          if (d) {
+            d.strokes = msg.strokes || [];
+            d.count = d.strokes.length;
+            d.submitted = true;
+          }
+          const remaining = state.drawings.filter(x => !x.submitted).length;
+          if (remaining === 1 && !state.urgentTriggered) {
+            state.urgentTriggered = true;
+            state.timerLeft = Math.min(state.timerLeft > 0 ? state.timerLeft : 10, 10);
+            startHostTimer();
+          }
+          if (remaining === 0) {
+            stopHostTimer();
+            enterRevealPhase();
+          } else {
+            broadcastState();
+          }
+        } else if (msg.type === 'guess') {
+          if (state.phase !== 'reveal') return;
+          state.lastGuess = msg.text;
+          state.lastGuessSeq = (state.lastGuessSeq || 0) + 1;
+          if (myId !== state.guesserId) showGuessToast(state.lastGuess);
+          broadcastState();
+        } else if (msg.type === 'judge') {
+          if (state.phase !== 'reveal') return;
+          if (msg.correct) {
+            const cur = state.drawings[state.revealIndex];
+            const drawer = state.players.find(p => p.id === cur.playerId);
+            const guesser = state.players.find(p => p.id === state.guesserId);
+            if (drawer) drawer.score += 2;
+            if (guesser) guesser.score += 1;
+            state.winnerId = cur.playerId;
+            state.phase = 'summary';
+          } else {
+            if (state.revealIndex + 1 < state.drawings.length) {
+              state.revealIndex += 1;
+              state.viewIndex = state.revealIndex;
+              state.lastGuess = '';
+            } else {
+              state.winnerId = null;
+              state.phase = 'summary';
+            }
+          }
+          broadcastState();
+        }
       }
 
       function startHostTimer() {
         stopHostTimer();
-        if (!isHost || state.timerLeft <= 0) return;
+        if (state.timerLeft <= 0) return;
         timerInterval = setInterval(() => {
           state.timerLeft -= 1;
           if (state.timerLeft <= 0) {
@@ -605,7 +688,7 @@
             state.drawings.forEach(d => { d.submitted = true; });
             enterRevealPhase();
           } else {
-            saveRoomState();
+            broadcastState();
           }
         }, 1000);
       }
@@ -623,7 +706,7 @@
         state.viewIndex = 0;
         state.lastGuess = '';
         state.phase = 'reveal';
-        saveRoomState();
+        broadcastState();
       }
 
       function startNextRound() {
@@ -631,7 +714,7 @@
         state.totalRounds = n * state.settings.rounds;
         if (state.roundIndex >= state.totalRounds) {
           state.phase = 'final';
-          saveRoomState();
+          broadcastState();
           return;
         }
         const gIdx = state.roundIndex % n;
@@ -645,7 +728,7 @@
         state.phase = 'prompt';
         myStrokes = [];
         mySubmitted = false;
-        saveRoomState();
+        broadcastState();
       }
 
       function showGuessToast(text) {
@@ -658,8 +741,12 @@
       function renderQR() {
         const el = $('qrcode');
         el.innerHTML = '';
-        const url = `${location.origin}${location.pathname}?room=${encodeURIComponent(roomCode)}`;
-        try { new QRCode(el, { text: url, width: 148, height: 148 }); } catch (e) {}
+        const url = `${location.origin}${location.pathname}?room=${roomCode}`;
+        try {
+          if (typeof QRCode !== 'undefined') {
+            new QRCode(el, { text: url, width: 148, height: 148 });
+          }
+        } catch (e) {}
       }
 
       function drawStrokesToCanvas(canvas, strokes, preview) {
@@ -701,7 +788,7 @@
           ).join('');
           $('host-settings-panel').classList.toggle('hidden', !isHost);
           $('guest-wait-lobby').classList.toggle('hidden', isHost);
-          if (!$('qrcode').children.length) renderQR();
+          if (isHost && !$('qrcode').children.length) renderQR();
           return;
         }
         if (state.phase === 'prompt') {
@@ -886,15 +973,8 @@
 
       $('btn-submit-word').addEventListener('click', () => {
         const val = $('input-custom-word').value.trim();
-        if (!isValidChineseWord(val) || state.phase !== 'prompt') return;
-        state.word = val;
-        state.phase = 'draw';
-        state.drawings = state.players
-          .filter(p => p.id !== state.guesserId)
-          .map(p => ({ playerId: p.id, name: p.name, strokes: [], count: 0, submitted: false }));
-        state.urgentTriggered = false;
-        state.timerLeft = state.settings.timer > 0 ? state.settings.timer : 0;
-        saveRoomState().then(() => { if (isHost) startHostTimer(); });
+        if (!isValidChineseWord(val)) return;
+        sendToHost({ type: 'submit_word', word: val });
       });
 
       $('tool-line').addEventListener('click', () => {
@@ -920,27 +1000,10 @@
         drawStrokesToCanvas(canvas, myStrokes, null);
       });
       $('btn-submit-drawing').addEventListener('click', () => {
-        if (mySubmitted || state.phase !== 'draw') return;
+        if (mySubmitted) return;
         mySubmitted = true;
-        const d = state.drawings.find(x => x.playerId === myId);
-        if (d) {
-          d.strokes = myStrokes;
-          d.count = myStrokes.length;
-          d.submitted = true;
-        }
-        const remaining = state.drawings.filter(x => !x.submitted).length;
-        if (remaining === 1 && !state.urgentTriggered && isHost) {
-          state.urgentTriggered = true;
-          state.timerLeft = Math.min(state.timerLeft > 0 ? state.timerLeft : 10, 10);
-          startHostTimer();
-        }
-        if (remaining === 0 && isHost) {
-          stopHostTimer();
-          enterRevealPhase();
-        } else {
-          saveRoomState();
-          render();
-        }
+        sendToHost({ type: 'submit_drawing', id: myId, strokes: myStrokes });
+        render();
       });
 
       $('btn-prev-drawing').addEventListener('click', () => {
@@ -952,37 +1015,13 @@
 
       $('btn-submit-guess').addEventListener('click', () => {
         const text = $('input-guess').value.trim();
-        if (!text || state.phase !== 'reveal') return;
+        if (!text) return;
         $('input-guess').value = '';
-        state.lastGuess = text;
-        state.lastGuessSeq = (state.lastGuessSeq || 0) + 1;
-        saveRoomState();
+        sendToHost({ type: 'guess', text });
       });
 
-      $('btn-judge-correct').addEventListener('click', () => {
-        if (state.phase !== 'reveal' || !(isHost || myId === state.setterId)) return;
-        const cur = state.drawings[state.revealIndex];
-        const drawer = state.players.find(p => p.id === cur.playerId);
-        const guesser = state.players.find(p => p.id === state.guesserId);
-        if (drawer) drawer.score += 2;
-        if (guesser) guesser.score += 1;
-        state.winnerId = cur.playerId;
-        state.phase = 'summary';
-        saveRoomState();
-      });
-
-      $('btn-judge-wrong').addEventListener('click', () => {
-        if (state.phase !== 'reveal' || !(isHost || myId === state.setterId)) return;
-        if (state.revealIndex + 1 < state.drawings.length) {
-          state.revealIndex += 1;
-          state.viewIndex = state.revealIndex;
-          state.lastGuess = '';
-        } else {
-          state.winnerId = null;
-          state.phase = 'summary';
-        }
-        saveRoomState();
-      });
+      $('btn-judge-correct').addEventListener('click', () => sendToHost({ type: 'judge', correct: true }));
+      $('btn-judge-wrong').addEventListener('click', () => sendToHost({ type: 'judge', correct: false }));
 
       $('btn-next-round').addEventListener('click', () => {
         if (!isHost) return;
@@ -993,7 +1032,7 @@
         if (!isHost) return;
         state.players.forEach(p => p.score = 0);
         state.phase = 'lobby';
-        saveRoomState();
+        broadcastState();
       });
 
       const params = new URLSearchParams(location.search);
@@ -1001,7 +1040,6 @@
       if (qRoom && /^\d{4}$/.test(qRoom)) $('input-room-code').value = qRoom;
 
       renderColorPicker();
-      initFirebase();
       render();
     })();
   </script>
