@@ -3,1851 +3,947 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>極簡畫家 Pikto｜多人連線版</title>
-  <!-- Tailwind CSS -->
+  <title>極簡畫家 Pikto</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Noto Sans TC -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
-  <!-- QRCode.js CDN -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-
   <style>
-    :root {
-      --bg-paper: #FAF9F6;
-      --ink: #1E293B;
-      --coral: #FF6B6B;
-      --mint: #2EC4B6;
-      --amber: #FFB703;
-      --indigo: #4361EE;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    /* Guarantee hidden elements never block pointer events */
-    .hidden {
-      display: none !important;
-      pointer-events: none !important;
-    }
-
-    body {
-      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--bg-paper);
-      background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
-      background-size: 20px 20px;
-      color: var(--ink);
-      margin: 0;
-      padding: 0;
-      min-height: 100dvh;
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; min-height: 100vh;
+      background: #f8fafc; color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Microsoft JhengHei", sans-serif;
       overflow-x: hidden;
     }
-
-    .board-card {
-      background: #FFFFFF;
-      border: 2.5px solid var(--ink);
-      box-shadow: 4px 4px 0px var(--ink);
-      border-radius: 1.25rem;
+    .hidden { display: none !important; pointer-events: none !important; }
+    input, textarea, select {
+      background-color: #1e293b !important;
+      color: #ffffff !important;
+      border: 2px solid #334155;
+      border-radius: 0.75rem;
+      outline: none;
     }
-
-    .board-card-sm {
-      background: #FFFFFF;
-      border: 2px solid var(--ink);
-      box-shadow: 2px 2px 0px var(--ink);
-      border-radius: 1rem;
+    input::placeholder, textarea::placeholder {
+      color: #94a3b8 !important;
     }
-
+    input:focus, textarea:focus, select:focus {
+      border-color: #0f172a;
+    }
     .btn-ink {
-      border: 2.5px solid var(--ink);
-      box-shadow: 3px 3px 0px var(--ink);
-      border-radius: 1rem;
-      font-weight: 700;
-      cursor: pointer;
-      user-select: none;
-      touch-action: manipulation;
-      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.1s ease;
+      border: 2px solid #0f172a;
+      box-shadow: 3px 3px 0 #1e293b;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
     }
-    .btn-ink:active:not(:disabled) {
-      transform: translate(2px, 2px) scale(0.98);
-      box-shadow: 1px 1px 0px var(--ink);
-      filter: brightness(0.95);
+    .btn-ink:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 #1e293b;
     }
     .btn-ink:disabled {
       opacity: 0.45;
       cursor: not-allowed;
-      box-shadow: 1px 1px 0px #94A3B8;
-      border-color: #64748B;
+      transform: none;
+      box-shadow: 3px 3px 0 #64748b;
     }
-
-    /* Prevent scrolling while drawing on canvas */
-    #draw-canvas {
+    canvas.draw-pad {
       touch-action: none;
-      cursor: crosshair;
-      background-color: #FFFFFF;
+      background: #ffffff;
+      border: 3px solid #0f172a;
+      border-radius: 1rem;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: block;
     }
-
-    /* High-contrast white font on dark slate background for all inputs */
-    input, textarea, select {
-      color: #ffffff !important;
-      background-color: #1e293b !important;
+    .shadow-wrap {
+      padding-right: 3px;
+      padding-bottom: 3px;
     }
-    input::placeholder, textarea::placeholder {
-      color: #94a3b8 !important;
-      opacity: 1;
+    #guess-toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      max-width: calc(100vw - 32px);
+      width: 360px;
     }
-
-    #modal-overlay {
-      pointer-events: auto;
-    }
-    #modal-overlay.hidden {
-      display: none !important;
-      pointer-events: none !important;
-    }
-
-    #toast-container {
-      pointer-events: none !important;
-    }
-
-    @keyframes popIn {
-      0% { transform: scale(0.92); opacity: 0; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-    .animate-pop {
-      animation: popIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    @keyframes pulseUrgent {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.06); }
-    }
-    .animate-urgent {
-      animation: pulseUrgent 0.6s ease-in-out infinite;
-    }
-
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 99px; }
   </style>
 </head>
-<body class="flex flex-col items-center">
+<body>
+  <div id="guess-toast" class="hidden bg-amber-300 border-2 border-slate-900 rounded-2xl px-4 py-3 shadow-xl text-center">
+    <div class="text-xs font-bold text-slate-800">估題者剛送出答案</div>
+    <div id="guess-toast-text" class="text-xl font-black text-slate-900 mt-0.5 break-words"></div>
+  </div>
 
-  <!-- Main App Container (Mobile-first max-w-md) -->
-  <div id="app" class="w-full max-w-md min-h-dvh flex flex-col px-3 py-3 sm:px-4">
-
-    <!-- Top Global Bar -->
-    <header class="flex items-center justify-between mb-3">
-      <div class="flex items-center gap-2">
-        <div class="w-9 h-9 rounded-xl bg-[#FF6B6B] border-2 border-[#1E293B] shadow-[2px_2px_0_#1E293B] flex items-center justify-center text-white font-black text-lg">
-          P
-        </div>
-        <div>
-          <h1 class="text-base font-black leading-none tracking-tight">極簡畫家 <span class="text-[#FF6B6B]">Pikto</span></h1>
-          <p id="connection-status-text" class="text-[11px] font-medium text-slate-500 leading-tight">直線與圓形的腦洞對決</p>
-        </div>
+  <div id="app" class="w-full max-w-md mx-auto min-w-0 px-4 py-5 overflow-x-hidden">
+    <!-- HEADER -->
+    <header class="flex items-center justify-between mb-4">
+      <div>
+        <h1 class="text-2xl font-black tracking-tight text-slate-900">極簡畫家 Pikto</h1>
+        <p class="text-xs text-slate-500">3–11 人手機連線・定案版 v2</p>
       </div>
-
-      <!-- Room badge (shown when in room) -->
-      <button type="button" id="header-room-badge" class="hidden board-card-sm px-2.5 py-1 flex items-center gap-1.5 text-xs font-bold bg-[#FEF3C7] active:scale-95">
-        <span class="text-slate-500">房號</span>
-        <span id="header-room-code" class="font-black tracking-widest text-sm text-[#1E293B]">----</span>
-        <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-          <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-        </svg>
-      </button>
+      <div id="conn-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700">未連線</div>
     </header>
 
-    <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm flex flex-col gap-2"></div>
-
-    <!-- Custom Modal Container -->
-    <div id="modal-overlay" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-      <div id="modal-box" class="board-card w-full max-w-sm p-5 animate-pop">
-        <h3 id="modal-title" class="text-lg font-black mb-2">提示</h3>
-        <div id="modal-body" class="text-sm text-slate-600 mb-4"></div>
-        <div id="modal-actions" class="flex gap-2 justify-end"></div>
-      </div>
-    </div>
-
-    <!-- ===================== VIEW: LOADING ===================== -->
-    <section id="view-loading" class="hidden flex-1 flex flex-col items-center justify-center py-20 gap-3">
-      <div class="w-12 h-12 rounded-2xl border-4 border-[#1E293B] border-t-[#FF6B6B] animate-spin"></div>
-      <p class="font-bold text-slate-600 text-sm">正在連線至畫板伺服器...</p>
-    </section>
-
-    <!-- ===================== VIEW: HOME (Create / Join) ===================== -->
-    <section id="view-home" class="flex-1 flex flex-col justify-center gap-4 py-2">
-      <div class="board-card p-5 text-center bg-white">
-        <div class="inline-flex items-center gap-1.5 bg-[#E0F2FE] border border-[#1E293B] rounded-full px-3 py-0.5 text-xs font-bold mb-3">
-          <span>🎨 3–11 人派對連線</span>
+    <!-- HOME VIEW -->
+    <section id="view-home" class="space-y-4 min-w-0">
+      <div class="bg-white border-2 border-slate-900 rounded-2xl p-4 space-y-3 min-w-0 overflow-hidden">
+        <label class="block text-sm font-bold text-slate-800">你的暱稱</label>
+        <input id="input-nickname" type="text" maxlength="10" placeholder="輸入暱稱（最多10字）" class="w-full px-3 py-2.5 text-base min-w-0" />
+        <div class="shadow-wrap">
+          <button id="btn-create-room" type="button" class="btn-ink w-full py-3 rounded-xl bg-emerald-400 text-slate-950 font-black text-base">
+            建立新房間（當房主）
+          </button>
         </div>
-        <div class="flex justify-center my-2">
-          <svg width="110" height="72" viewBox="0 0 110 72" fill="none">
-            <circle cx="38" cy="36" r="24" stroke="#1E293B" stroke-width="3.5" fill="#FEF3C7"/>
-            <line x1="20" y1="54" x2="88" y2="18" stroke="#FF6B6B" stroke-width="4" stroke-linecap="round"/>
-            <circle cx="80" cy="46" r="14" stroke="#2EC4B6" stroke-width="3.5" fill="none"/>
-            <line x1="58" y1="58" x2="98" y2="58" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
-          </svg>
-        </div>
-        <h2 class="text-2xl font-black mb-1">用最少筆畫贏得猜題！</h2>
-        <p class="text-xs text-slate-500 leading-relaxed">
-          只能畫 <span class="font-bold text-[#1E293B]">直線</span> 與 <span class="font-bold text-[#1E293B]">圓形</span>，每畫一筆算 1 筆。<br/>
-          筆畫越少的畫家越早揭曉，猜對即得 <span class="font-bold text-[#FF6B6B]">+2 分</span>！
-        </p>
       </div>
 
-      <!-- Profile setup -->
-      <div class="board-card p-4 bg-white">
-        <label for="input-nickname" class="block text-xs font-black text-slate-600 mb-1.5">你的暱稱</label>
-        <input id="input-nickname" type="text" maxlength="10" placeholder="輸入好記的暱稱（例：小畫家）"
-          class="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#1E293B] font-bold text-base focus:outline-none focus:ring-2 focus:ring-[#2EC4B6]" />
-
-        <label class="block text-xs font-black text-slate-600 mt-3 mb-1.5">選擇代表色</label>
-        <div id="color-picker" class="flex flex-wrap gap-2"></div>
-      </div>
-
-      <!-- Actions -->
-      <button type="button" id="btn-create-room" class="btn-ink w-full py-3.5 bg-[#FF6B6B] text-white text-lg">
-        建立新房間（當房主）
-      </button>
-
-      <div class="board-card p-4 bg-white">
-        <label for="input-room-code" class="block text-xs font-black text-slate-600 mb-1.5">或輸入 4 碼房號加入</label>
-        <div class="flex gap-2">
-          <input id="input-room-code" type="text" maxlength="4" placeholder="例如：AB12" autocapitalize="characters"
-            class="flex-1 px-3 py-2.5 rounded-xl border-2 border-[#1E293B] font-black text-lg tracking-widest uppercase text-center focus:outline-none focus:ring-2 focus:ring-[#FFB703]" />
-          <button type="button" id="btn-join-room" class="btn-ink px-5 bg-[#2EC4B6] text-white text-base whitespace-nowrap">
+      <div class="bg-white border-2 border-slate-900 rounded-2xl p-4 space-y-3 min-w-0 overflow-hidden">
+        <label class="block text-sm font-bold text-slate-800">加入現有房間</label>
+        <input id="input-room-code" type="text" maxlength="4" placeholder="輸入 4 碼房號" class="w-full px-3 py-2.5 text-base uppercase tracking-widest text-center min-w-0 box-border" />
+        <div class="shadow-wrap">
+          <button id="btn-join-room" type="button" class="btn-ink w-full py-3 rounded-xl bg-sky-400 text-slate-950 font-black text-base box-border">
             加入
           </button>
         </div>
       </div>
+
+      <p id="home-error" class="hidden text-sm font-bold text-rose-600 text-center"></p>
     </section>
 
-    <!-- ===================== VIEW: LOBBY ===================== -->
-    <section id="view-lobby" class="hidden flex-1 flex flex-col gap-3 pb-4">
-      <!-- Room Share Card -->
-      <div class="board-card p-4 bg-[#FFFBEB] flex items-center gap-3">
-        <div id="qr-code-container" class="w-20 h-20 bg-white p-1.5 rounded-xl border-2 border-[#1E293B] flex-shrink-0 flex items-center justify-center text-[10px] font-bold text-slate-400 text-center">
-          QR
-        </div>
-        <div class="flex-1 min-w-0">
-          <p class="text-[11px] font-bold text-slate-500">掃描 QR Code 或輸入房號加入</p>
-          <div class="flex items-center gap-2 my-0.5">
-            <span id="lobby-room-code" class="text-3xl font-black tracking-[0.18em] text-[#1E293B]">----</span>
-          </div>
-          <div class="flex gap-1.5 mt-1">
-            <button type="button" id="btn-copy-link" class="btn-ink text-xs font-bold px-2.5 py-1 rounded-lg bg-white text-[#1E293B]">
-              複製邀請連結
-            </button>
-            <button type="button" id="btn-leave-room" class="btn-ink text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">
-              離開
-            </button>
-          </div>
-        </div>
+    <!-- LOBBY VIEW -->
+    <section id="view-lobby" class="hidden space-y-4 min-w-0">
+      <div class="bg-white border-2 border-slate-900 rounded-2xl p-4 text-center space-y-2">
+        <div class="text-xs font-bold text-slate-500">房號（可掃 QR Code 加入）</div>
+        <div id="lobby-room-code" class="text-4xl font-black tracking-[0.2em] text-slate-900">----</div>
+        <div id="qrcode" class="flex justify-center pt-2"></div>
+        <div class="text-[11px] text-slate-500 pt-1">支援 3–11 人遊玩（目前 <span id="lobby-player-count">0</span> 人）</div>
       </div>
 
-      <!-- Players List -->
-      <div class="board-card p-4 bg-white">
-        <div class="flex items-center justify-between mb-2.5">
-          <h3 class="font-black text-sm">目前玩家 (<span id="lobby-player-count">0</span>/11)</h3>
-          <span id="lobby-count-hint" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
-            至少需要 3 人
-          </span>
-        </div>
-        <div id="lobby-players-list" class="grid grid-cols-2 gap-2"></div>
+      <div class="bg-white border-2 border-slate-900 rounded-2xl p-4 space-y-2">
+        <div class="text-sm font-black text-slate-900">玩家名單</div>
+        <ul id="lobby-players" class="space-y-1.5 text-sm"></ul>
       </div>
 
-      <!-- Host Settings Panel (Hidden for Guests) -->
-      <div id="host-settings-panel" class="hidden board-card p-4 bg-white flex flex-col gap-3">
-        <div class="flex items-center gap-1.5">
-          <span class="text-base">⚙️</span>
-          <h3 class="font-black text-sm">房主遊戲設定</h3>
-        </div>
-
-        <!-- Difficulty -->
+      <!-- HOST SETTINGS (NO DIFFICULTY, NO WORD BANK) -->
+      <div id="host-settings-panel" class="hidden bg-white border-2 border-slate-900 rounded-2xl p-4 space-y-3">
+        <div class="text-sm font-black text-slate-900">房主遊戲設定 (定案版 v2)</div>
         <div>
-          <p class="text-xs font-bold text-slate-500 mb-1.5">題目難度</p>
-          <div class="grid grid-cols-3 gap-1.5" id="setting-difficulty">
-            <button type="button" data-val="easy" class="setting-btn btn-ink py-2 px-1 text-xs">天使簡單</button>
-            <button type="button" data-val="normal" class="setting-btn btn-ink py-2 px-1 text-xs">混合標準</button>
-            <button type="button" data-val="hard" class="setting-btn btn-ink py-2 px-1 text-xs">惡魔困難</button>
-          </div>
+          <label for="setting-rounds" class="block text-xs font-bold text-slate-700 mb-1">輪替次數</label>
+          <select id="setting-rounds" class="w-full px-3 py-2 text-sm">
+            <option value="1">1 輪（每人當 1 次估題者）</option>
+            <option value="2">2 輪（適合 3–4 人）</option>
+          </select>
         </div>
-
-        <!-- Rounds per Guesser -->
         <div>
-          <p class="text-xs font-bold text-slate-500 mb-1.5">輪替次數</p>
-          <div class="grid grid-cols-2 gap-1.5" id="setting-rounds">
-            <button type="button" data-val="1" class="setting-btn btn-ink py-2 px-2 text-xs">1輪（每人當1次猜題）</button>
-            <button type="button" data-val="2" class="setting-btn btn-ink py-2 px-2 text-xs">2輪（適合3–4人）</button>
-          </div>
+          <label for="setting-timer" class="block text-xs font-bold text-slate-700 mb-1">繪畫限時</label>
+          <select id="setting-timer" class="w-full px-3 py-2 text-sm">
+            <option value="0">不限時</option>
+            <option value="60">60 秒</option>
+            <option value="90">90 秒</option>
+          </select>
         </div>
-
-        <!-- Timer -->
-        <div>
-          <p class="text-xs font-bold text-slate-500 mb-1.5">繪畫限時</p>
-          <div class="grid grid-cols-3 gap-1.5" id="setting-timer">
-            <button type="button" data-val="0" class="setting-btn btn-ink py-2 px-1 text-xs">不限時</button>
-            <button type="button" data-val="60" class="setting-btn btn-ink py-2 px-1 text-xs">60 秒</button>
-            <button type="button" data-val="90" class="setting-btn btn-ink py-2 px-1 text-xs">90 秒</button>
-          </div>
+        <div class="shadow-wrap pt-1">
+          <button id="btn-start-game" type="button" class="btn-ink w-full py-3 rounded-xl bg-emerald-400 text-slate-950 font-black text-base">
+            開始遊戲
+          </button>
         </div>
-
-        <button type="button" id="btn-start-game" class="btn-ink w-full py-3.5 mt-1 bg-[#FF6B6B] text-white text-lg">
-          開始遊戲
-        </button>
+        <p id="lobby-error" class="hidden text-xs font-bold text-rose-600 text-center"></p>
       </div>
 
-      <!-- Guest Waiting Banner -->
-      <div id="guest-waiting-banner" class="hidden board-card p-4 bg-[#E0F2FE] text-center">
-        <p class="font-black text-sm text-[#1E293B]">等待房主調整設定並開始遊戲...</p>
-        <p id="guest-settings-summary" class="text-xs text-slate-600 mt-1 font-medium"></p>
+      <div id="guest-wait-lobby" class="hidden text-center text-sm font-bold text-slate-600 py-2">
+        等待房主開始遊戲…
       </div>
     </section>
 
-    <!-- ===================== VIEW: DRAWING PHASE ===================== -->
-    <section id="view-drawing" class="hidden flex-1 flex flex-col gap-2.5 pb-3">
-      <div class="board-card-sm px-3 py-2 bg-white flex items-center justify-between text-xs font-bold">
-        <div>
-          <span class="text-slate-500">回合</span>
-          <span id="draw-round-info" class="font-black text-[#1E293B] ml-0.5">1/4</span>
-        </div>
-        <div id="draw-timer-badge" class="hidden px-2.5 py-0.5 rounded-full bg-[#FEF3C7] border border-[#1E293B] text-[#1E293B] font-black">
-          ⏱ <span id="draw-timer-sec">--</span>s
-        </div>
-        <div>
-          <span class="text-slate-500">已完成</span>
-          <span id="draw-progress-text" class="font-black text-[#2EC4B6] ml-0.5">0/3</span>
+    <!-- PROMPT SETTING VIEW -->
+    <section id="view-prompt" class="hidden space-y-4">
+      <div class="bg-white border-2 border-slate-900 rounded-2xl p-4 space-y-2 text-center">
+        <div class="text-xs font-bold text-slate-500">第 <span id="prompt-round-num">1</span> 回合・出題階段</div>
+        <div class="text-sm font-bold text-slate-700">估題者：<span id="prompt-guesser-name" class="text-sky-600"></span></div>
+        <div class="text-sm font-bold text-slate-700">出題者：<span id="prompt-setter-name" class="text-amber-600"></span></div>
+      </div>
+
+      <div id="setter-prompt-box" class="hidden bg-white border-2 border-slate-900 rounded-2xl p-4 space-y-3">
+        <label class="block text-sm font-black text-slate-900">請輸入本回合題目（1 至 10 個中文字）</label>
+        <input id="input-custom-word" type="text" maxlength="10" placeholder="例如：長頸鹿、香港電車" class="w-full px-3 py-2.5 text-base" />
+        <div id="word-validation-msg" class="text-xs font-bold text-slate-500">目前字數：0 / 10（僅限中文字）</div>
+        <div class="shadow-wrap">
+          <button id="btn-submit-word" type="button" class="btn-ink w-full py-3 rounded-xl bg-amber-400 text-slate-950 font-black text-base" disabled>
+            確定出題並開始作畫
+          </button>
         </div>
       </div>
 
-      <div id="final-countdown-banner" class="hidden board-card-sm p-2 bg-[#FF6B6B] text-white text-center font-black text-sm animate-urgent">
-        ⚡ 只剩 1 位畫家未完成！最後 <span id="final-countdown-sec">10</span> 秒倒數！
+      <div id="non-setter-prompt-wait" class="hidden bg-white border-2 border-slate-900 rounded-2xl p-6 text-center space-y-2">
+        <div class="text-lg font-black text-slate-900">等待出題者輸入題目…</div>
+        <div class="text-xs text-slate-500">出題完成後，畫家將同步開始作畫</div>
       </div>
+    </section>
 
-      <!-- SUB-VIEW: GUESSER WAITING SCREEN -->
-      <div id="drawing-guesser-view" class="hidden flex-1 flex flex-col items-center justify-center gap-4 py-6">
-        <div class="board-card p-6 bg-white w-full text-center">
-          <div class="w-16 h-16 mx-auto rounded-2xl bg-[#FFB703] border-2 border-[#1E293B] shadow-[3px_3px_0_#1E293B] flex items-center justify-center text-3xl mb-3">
-            🤔
-          </div>
-          <span class="inline-block px-3 py-0.5 rounded-full bg-[#FEF3C7] border border-[#1E293B] text-xs font-black mb-2">
-            你是本回合的猜題者
-          </span>
-          <h2 class="text-xl font-black mb-1">請等待畫家們作畫...</h2>
-          <p class="text-xs text-slate-500">
-            筆畫最少的畫家將會最先揭曉給你看！<br/>準備好發揮你的聯想力吧！
-          </p>
-
-          <div class="mt-5">
-            <div class="flex justify-between text-xs font-bold mb-1">
-              <span>畫家完成進度</span>
-              <span id="guesser-progress-label">0 / 0</span>
-            </div>
-            <div class="w-full h-4 bg-slate-100 rounded-full border-2 border-[#1E293B] overflow-hidden">
-              <div id="guesser-progress-bar" class="h-full bg-[#2EC4B6] transition-all duration-300" style="width: 0%"></div>
-            </div>
-          </div>
-
-          <div id="guesser-drawers-status" class="flex flex-wrap justify-center gap-1.5 mt-4"></div>
+    <!-- DRAWING VIEW -->
+    <section id="view-draw" class="hidden space-y-3">
+      <div class="bg-white border-2 border-slate-900 rounded-2xl p-3 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div id="draw-role-badge" class="text-[11px] font-bold text-amber-600"></div>
+          <div id="draw-word-display" class="text-lg font-black text-slate-900 truncate">題目</div>
+        </div>
+        <div class="text-right flex-shrink-0">
+          <div class="text-[11px] font-bold text-slate-500">剩餘時間</div>
+          <div id="draw-timer" class="text-xl font-black text-rose-600">--</div>
         </div>
       </div>
 
-      <!-- SUB-VIEW: DRAWER CANVAS -->
-      <div id="drawing-drawer-view" class="hidden flex-1 flex flex-col gap-2">
-        <div class="board-card-sm px-3.5 py-2.5 bg-[#FFFBEB] flex items-center justify-between">
-          <div>
-            <span id="draw-diff-badge" class="inline-block text-[10px] font-black px-2 py-0.5 rounded-full border border-[#1E293B] mr-1.5">天使簡單</span>
-            <span class="text-xs font-bold text-slate-500">題目：</span>
-            <span id="draw-secret-word" class="text-xl font-black text-[#1E293B] tracking-wide">太陽</span>
-          </div>
-          <div class="text-right">
-            <p class="text-[10px] font-bold text-slate-500 leading-none">目前筆畫數</p>
-            <p id="draw-stroke-count" class="text-2xl font-black text-[#FF6B6B] leading-tight">0</p>
-          </div>
+      <div id="draw-guesser-wait" class="hidden bg-white border-2 border-slate-900 rounded-2xl p-6 text-center space-y-2">
+        <div class="text-xl font-black text-slate-900">你是本回合的估題者</div>
+        <div class="text-sm text-slate-600">請稍候，畫家們正在努力作畫中…</div>
+        <div class="text-xs font-bold text-slate-500 pt-2">已完成：<span id="wait-done-count">0</span> / <span id="wait-total-drawers">0</span></div>
+      </div>
+
+      <div id="draw-canvas-area" class="hidden space-y-3">
+        <canvas id="draw-canvas" width="600" height="600" class="draw-pad"></canvas>
+
+        <div class="grid grid-cols-4 gap-2 text-xs font-black">
+          <button id="tool-line" type="button" class="py-2.5 rounded-xl border-2 border-slate-900 bg-slate-900 text-white">直線</button>
+          <button id="tool-circle" type="button" class="py-2.5 rounded-xl border-2 border-slate-900 bg-white text-slate-900">圓形</button>
+          <button id="btn-undo" type="button" class="py-2.5 rounded-xl border-2 border-slate-900 bg-white text-slate-900">復原</button>
+          <button id="btn-clear" type="button" class="py-2.5 rounded-xl border-2 border-slate-900 bg-rose-100 text-rose-700">清除</button>
         </div>
 
-        <div class="relative w-full aspect-square max-h-[52dvh] mx-auto board-card overflow-hidden bg-white">
-          <canvas id="draw-canvas" class="w-full h-full block"></canvas>
-          <div id="draw-submitted-overlay" class="hidden absolute inset-0 bg-white/85 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center">
-            <div class="w-14 h-14 rounded-full bg-[#2EC4B6] border-2 border-[#1E293B] flex items-center justify-center text-white text-3xl mb-2">✓</div>
-            <h3 class="text-lg font-black">已送出你的極簡作品！</h3>
-            <p class="text-xs text-slate-600 font-bold mt-1">共 <span id="submitted-stroke-count" class="text-[#FF6B6B]">0</span> 筆畫</p>
-            <p class="text-xs text-slate-500 mt-2">等待其他畫家完成中...</p>
-          </div>
+        <div class="flex items-center justify-between text-xs font-bold text-slate-600 px-1">
+          <span>黑色畫筆・僅限直線與圓形</span>
+          <span>筆畫數：<span id="stroke-count" class="text-slate-900 font-black">0</span></span>
         </div>
 
-        <div class="grid grid-cols-4 gap-2">
-          <button type="button" id="tool-line" class="btn-ink py-2.5 bg-[#1E293B] text-white flex flex-col items-center justify-center gap-0.5 text-xs">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
-              <line x1="4" y1="20" x2="20" y2="4"/>
-            </svg>
-            <span>直線</span>
-          </button>
-          <button type="button" id="tool-circle" class="btn-ink py-2.5 bg-white text-[#1E293B] flex flex-col items-center justify-center gap-0.5 text-xs">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-              <circle cx="12" cy="12" r="8"/>
-            </svg>
-            <span>圓形</span>
-          </button>
-          <button type="button" id="tool-undo" class="btn-ink py-2.5 bg-white text-[#1E293B] flex flex-col items-center justify-center gap-0.5 text-xs">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
-            </svg>
-            <span>復原</span>
-          </button>
-          <button type="button" id="tool-clear" class="btn-ink py-2.5 bg-white text-[#FF6B6B] flex flex-col items-center justify-center gap-0.5 text-xs">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>
-            </svg>
-            <span>清除</span>
+        <div class="shadow-wrap">
+          <button id="btn-submit-drawing" type="button" class="btn-ink w-full py-3 rounded-xl bg-emerald-400 text-slate-950 font-black text-base">
+            送出作品
           </button>
         </div>
 
-        <button type="button" id="btn-submit-drawing" class="btn-ink w-full py-3.5 bg-[#2EC4B6] text-white text-base">
-          完成送出
-        </button>
+        <div id="draw-submitted-banner" class="hidden text-center text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-300 rounded-xl py-2">
+          作品已送出！等待其他畫家完成（<span id="draw-done-count">0</span>/<span id="draw-total-drawers">0</span>）
+        </div>
       </div>
     </section>
 
-    <!-- ===================== VIEW: REVEAL & GUESSING ===================== -->
-    <section id="view-reveal" class="hidden flex-1 flex flex-col gap-3 pb-4">
-      <div class="board-card-sm px-3 py-2 bg-white flex items-center justify-between text-xs font-bold">
-        <div>
-          <span class="text-slate-500">猜題者：</span>
-          <span id="reveal-guesser-name" class="font-black text-[#1E293B]">--</span>
+    <!-- REVEAL & GUESS VIEW -->
+    <section id="view-reveal" class="hidden space-y-3">
+      <div class="bg-white border-2 border-slate-900 rounded-2xl p-3 flex items-center justify-between">
+        <div class="text-xs font-bold text-slate-600">
+          揭曉進度：<span id="reveal-progress" class="text-slate-900 font-black">1 / 1</span>
         </div>
-        <div class="px-2 py-0.5 rounded-full bg-[#E0F2FE] border border-[#1E293B] font-black">
-          第 <span id="reveal-step-text">1/3</span> 張揭曉
-        </div>
+        <div id="reveal-status-pill" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-amber-200 text-slate-900">目前猜題中</div>
       </div>
 
-      <div id="reveal-secret-banner" class="hidden board-card-sm px-3 py-2 bg-[#FFFBEB] flex items-center justify-between">
-        <span class="text-xs font-bold text-slate-600">謎底（僅畫家可見）</span>
-        <span id="reveal-secret-word" class="text-lg font-black text-[#FF6B6B]">--</span>
+      <canvas id="reveal-canvas" width="600" height="600" class="draw-pad"></canvas>
+
+      <div class="flex items-center justify-between text-xs font-bold text-slate-700 px-1">
+        <span>畫家：<span id="reveal-drawer-name">---</span></span>
+        <span>筆畫數：<span id="reveal-stroke-count">0</span></span>
       </div>
 
-      <div class="board-card p-3 bg-white">
-        <div class="flex items-center justify-between mb-2">
-          <div class="flex items-center gap-2">
-            <div id="reveal-artist-avatar" class="w-7 h-7 rounded-full border-2 border-[#1E293B] flex items-center justify-center text-white text-xs font-black">A</div>
-            <span id="reveal-artist-name" class="font-black text-sm">畫家</span>
-          </div>
-          <span id="reveal-artist-strokes" class="px-2.5 py-0.5 rounded-full bg-[#FF6B6B] text-white text-xs font-black border border-[#1E293B]">
-            3 筆畫
-          </span>
+      <!-- REVIEW PREVIOUS MISSED DRAWINGS -->
+      <div id="reveal-review-bar" class="hidden space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <button id="btn-prev-drawing" type="button" class="flex-1 py-2 rounded-xl border-2 border-slate-900 bg-white text-xs font-black">← 上一張</button>
+          <button id="btn-next-drawing" type="button" class="flex-1 py-2 rounded-xl border-2 border-slate-900 bg-white text-xs font-black">下一張 →</button>
         </div>
-        <div class="w-full aspect-square max-h-[42dvh] mx-auto rounded-xl border-2 border-[#1E293B] overflow-hidden bg-white">
-          <canvas id="reveal-main-canvas" class="w-full h-full block"></canvas>
-        </div>
+        <div id="reveal-thumbs" class="flex gap-2 overflow-x-auto pb-1"></div>
       </div>
 
-      <div id="reveal-previous-section" class="hidden">
-        <p class="text-[11px] font-bold text-slate-500 mb-1.5">先前已揭曉（累積線索）</p>
-        <div id="reveal-previous-grid" class="flex gap-2 overflow-x-auto pb-1"></div>
+      <!-- LATEST GUESS DISPLAY -->
+      <div id="latest-guess-box" class="hidden bg-amber-50 border-2 border-amber-400 rounded-xl px-3 py-2 text-center">
+        <div class="text-[11px] font-bold text-amber-800">估題者最新猜答</div>
+        <div id="latest-guess-text" class="text-lg font-black text-slate-900"></div>
       </div>
 
-      <div id="reveal-guesser-box" class="hidden board-card p-3 bg-[#E0F2FE]">
-        <label for="input-guess-text" class="block text-xs font-black mb-1.5">輸入你的猜測（也可直接口頭喊出！）</label>
-        <div class="flex gap-2">
-          <input id="input-guess-text" type="text" maxlength="20" placeholder="我覺得答案是..."
-            class="flex-1 px-3 py-2 rounded-xl border-2 border-[#1E293B] font-bold text-sm focus:outline-none" />
-          <button type="button" id="btn-send-guess" class="btn-ink px-4 bg-[#4361EE] text-white text-sm">送出</button>
+      <!-- GUESSER INPUT -->
+      <div id="guesser-input-panel" class="hidden bg-white border-2 border-slate-900 rounded-2xl p-3 space-y-2">
+        <input id="input-guess" type="text" maxlength="10" placeholder="輸入你的猜測…" class="w-full px-3 py-2.5 text-base min-w-0" />
+        <div class="shadow-wrap">
+          <button id="btn-submit-guess" type="button" class="btn-ink w-full py-2.5 rounded-xl bg-sky-400 text-slate-950 font-black text-sm">送出猜答</button>
         </div>
       </div>
 
-      <div id="reveal-last-guess-banner" class="hidden board-card-sm px-3 py-2 bg-white flex items-center gap-2">
-        <span class="text-base">💬</span>
-        <span class="text-xs font-bold text-slate-500">猜題者猜：</span>
-        <span id="reveal-last-guess-text" class="text-sm font-black text-[#4361EE]"></span>
-      </div>
-
-      <div id="reveal-judge-box" class="hidden grid grid-cols-2 gap-2.5">
-        <button type="button" id="btn-judge-correct" class="btn-ink py-3.5 bg-[#2EC4B6] text-white text-base">
-          ✅ 猜對了！
-        </button>
-        <button type="button" id="btn-judge-wrong" class="btn-ink py-3.5 bg-[#FF6B6B] text-white text-sm">
-          ❌ 猜錯，下一張
-        </button>
+      <!-- JUDGE CONTROLS (HOST OR WORD SETTER) -->
+      <div id="judge-panel" class="hidden grid grid-cols-2 gap-2">
+        <div class="shadow-wrap">
+          <button id="btn-judge-correct" type="button" class="btn-ink w-full py-3 rounded-xl bg-emerald-400 text-slate-950 font-black text-sm">猜對！(+2/+1)</button>
+        </div>
+        <div class="shadow-wrap">
+          <button id="btn-judge-wrong" type="button" class="btn-ink w-full py-3 rounded-xl bg-rose-400 text-slate-950 font-black text-sm">猜錯／下一張</button>
+        </div>
       </div>
     </section>
 
-    <!-- ===================== VIEW: ROUND SUMMARY ===================== -->
-    <section id="view-summary" class="hidden flex-1 flex flex-col gap-3 pb-4">
-      <div id="summary-hero-card" class="board-card p-5 text-center bg-white animate-pop">
-        <p id="summary-result-badge" class="inline-block px-3 py-0.5 rounded-full text-xs font-black border border-[#1E293B] mb-2">
-          🎉 猜對了！
-        </p>
-        <p class="text-xs font-bold text-slate-500">本回合謎底</p>
-        <h2 id="summary-answer" class="text-3xl font-black text-[#1E293B] my-1">太陽</h2>
-        <p id="summary-score-detail" class="text-xs font-bold text-[#2EC4B6] mt-1"></p>
+    <!-- ROUND SUMMARY VIEW -->
+    <section id="view-summary" class="hidden space-y-4">
+      <div class="bg-white border-2 border-slate-900 rounded-2xl p-4 text-center space-y-1">
+        <div id="summary-result-title" class="text-xl font-black text-slate-900">本回合結束</div>
+        <div class="text-sm font-bold text-slate-700">正確答案：<span id="summary-word" class="text-emerald-700 text-lg"></span></div>
       </div>
 
-      <div class="board-card p-3.5 bg-white">
-        <h3 class="font-black text-sm mb-2.5">本回合所有畫作（依筆畫排序）</h3>
-        <div id="summary-gallery" class="grid grid-cols-2 gap-2.5"></div>
-      </div>
+      <div id="summary-gallery" class="grid grid-cols-2 gap-3"></div>
 
-      <button type="button" id="btn-next-round" class="hidden btn-ink w-full py-3.5 bg-[#4361EE] text-white text-lg">
-        進入下一回合
-      </button>
-      <div id="summary-guest-wait" class="hidden board-card-sm p-3 text-center text-xs font-bold text-slate-500 bg-white">
-        等待房主開始下一回合...
+      <div class="shadow-wrap">
+        <button id="btn-next-round" type="button" class="hidden btn-ink w-full py-3 rounded-xl bg-emerald-400 text-slate-950 font-black text-base">
+          進入下一回合
+        </button>
       </div>
+      <div id="summary-wait-host" class="hidden text-center text-sm font-bold text-slate-600">等待房主進入下一回合…</div>
     </section>
 
-    <!-- ===================== VIEW: GAME OVER / LEADERBOARD ===================== -->
-    <section id="view-gameover" class="hidden flex-1 flex flex-col gap-4 pb-6">
-      <div class="board-card p-5 bg-[#FFFBEB] text-center animate-pop">
-        <div class="text-4xl mb-1">🏆</div>
-        <h2 class="text-2xl font-black text-[#1E293B]">最終頒獎台</h2>
-        <p class="text-xs font-bold text-slate-500 mt-0.5">感謝大家參與極簡畫家 Pikto！</p>
+    <!-- FINAL PODIUM VIEW -->
+    <section id="view-final" class="hidden space-y-4">
+      <div class="bg-white border-2 border-slate-900 rounded-2xl p-4 text-center">
+        <h2 class="text-2xl font-black text-slate-900">最終排行榜</h2>
       </div>
-
-      <div id="leaderboard-list" class="flex flex-col gap-2"></div>
-
-      <div class="flex gap-2 mt-2">
-        <button type="button" id="btn-play-again" class="hidden btn-ink flex-1 py-3.5 bg-[#FF6B6B] text-white text-base">
-          再玩一局
-        </button>
-        <button type="button" id="btn-back-home" class="btn-ink flex-1 py-3.5 bg-white text-[#1E293B] text-base">
-          回到首頁
+      <div id="final-leaderboard" class="space-y-2"></div>
+      <div class="shadow-wrap">
+        <button id="btn-back-lobby" type="button" class="hidden btn-ink w-full py-3 rounded-xl bg-sky-400 text-slate-950 font-black text-base">
+          回到大廳再玩一局
         </button>
       </div>
     </section>
-
   </div>
 
-  <!-- Game Logic (No external-module-blocking failures; dynamic Firebase import with BroadcastChannel fallback) -->
   <script>
     (function () {
-      'use strict';
+      const $ = (id) => document.getElementById(id);
 
-      // =========================================================================
-      // 1. WORD BANK (134 Traditional Chinese Words)
-      // =========================================================================
-      const WORD_BANK = {
-        easy: [
-          "太陽", "雨傘", "雪人", "眼鏡", "氣球", "貓咪", "小魚", "房子", "大樹", "蛋糕",
-          "飛機", "帆船", "火箭", "鑰匙", "鬧鐘", "腳踏車", "蘋果", "漢堡", "電視", "吉他",
-          "月亮", "星星", "彩虹", "愛心", "閃電", "花朵", "蝴蝶", "兔子", "烏龜", "小鳥",
-          "冰淇淋", "香蕉", "西瓜", "棒棒糖", "Pizza", "杯子", "湯匙", "叉子", "刀子", "碗",
-          "椅子", "桌子", "檯燈", "沙發", "床", "門", "窗戶", "樓梯", "時鐘", "電腦",
-          "手機", "相機", "耳機", "麥克風", "雨滴", "雪花", "雲朵", "高山", "河流", "橋樑",
-          "汽車", "公車", "火車", "紅綠燈", "帽子", "鞋子", "襪子", "襯衫", "領帶", "鑽石"
-        ],
-        hard: [
-          "自由女神", "雲霄飛車", "潛水艇", "旋轉木馬", "摩天輪", "火山爆發", "機器人", "獨角獸",
-          "聖誕老人", "電影院", "太空人", "露營", "釣魚", "滑板", "籃球架", "金字塔",
-          "比薩斜塔", "艾菲爾鐵塔", "長頸鹿", "袋鼠", "無尾熊", "企鵝", "章魚", "鯊魚",
-          "恐龍", "直升機", "熱氣球", "郵輪", "風車", "燈塔", "城堡", "海盜船",
-          "魔法師", "忍者", "超級英雄", "天使", "吸血鬼", "鬼屋", "迷宮", "瑜珈",
-          "拔河", "衝浪", "滑雪", "攀岩", "射箭", "保齡球", "桌球", "網球拍",
-          "小提琴", "鋼琴", "爵士鼓", "喇叭", "壽司", "拉麵", "珍珠奶茶", "火鍋",
-          "烤肉", "野餐", "生日派對", "結婚典禮", "畢業典禮", "圖書館", "超市", "遊樂園"
-        ]
-      };
-
-      const AVATAR_COLORS = [
-        "#FF6B6B", "#2EC4B6", "#FFB703", "#4361EE",
-        "#9B5DE5", "#F15BB5", "#00BBF9", "#00F5D4",
-        "#FB8500", "#8AC926", "#E63946"
-      ];
-
-      // =========================================================================
-      // 2. STATE & STORAGE ADAPTER (Firestore with BroadcastChannel Fallback)
-      // =========================================================================
-      const appId = typeof __app_id !== 'undefined' ? __app_id : 'pikto-default-app';
-      let firebaseConfig = null;
-      try {
-        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-          firebaseConfig = typeof __firebase_config === 'string'
-            ? JSON.parse(__firebase_config)
-            : __firebase_config;
-        }
-      } catch (e) {
-        console.warn('Invalid firebase config, using local mode:', e);
-        firebaseConfig = null;
-      }
-
-      let useCloud = false;
-      let fb = null; // Holds Firebase SDK functions when loaded
-      let db = null;
-      let auth = null;
-      let currentUser = {
-        uid: 'u_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
-      };
-
-      // Local fallback room store + BroadcastChannel for multi-tab sync
-      const localStore = {
-        rooms: {},      // { [code]: roomObj }
-        drawings: {}    // { [code]: { [uid]: drawingObj } }
-      };
+      let myId = 'p_' + Math.random().toString(36).slice(2, 9);
+      let myName = '';
+      let isHost = false;
+      let roomCode = '';
+      let peer = null;
+      let hostConn = null;
+      let clientConns = {};
       let bc = null;
-      try {
-        if (typeof BroadcastChannel !== 'undefined') {
-          bc = new BroadcastChannel('pikto_local_sync_' + appId);
-          bc.onmessage = (ev) => {
-            const msg = ev.data || {};
-            if (msg.type === 'room_update' && msg.code) {
-              localStore.rooms[msg.code] = msg.data;
-              if (currentRoomCode === msg.code) {
-                roomData = msg.data;
-                renderCurrentState();
-              }
-            } else if (msg.type === 'drawing_update' && msg.code) {
-              if (!localStore.drawings[msg.code]) localStore.drawings[msg.code] = {};
-              if (msg.deleted) {
-                delete localStore.drawings[msg.code][msg.uid];
-              } else {
-                localStore.drawings[msg.code][msg.uid] = msg.data;
-              }
-              if (currentRoomCode === msg.code) {
-                roomDrawings = { ...localStore.drawings[msg.code] };
-                onDrawingsChanged();
-              }
-            }
-          };
-        }
-      } catch (e) {
-        console.warn('BroadcastChannel unavailable:', e);
-      }
 
-      let selectedColor = AVATAR_COLORS[0];
-      let currentRoomCode = null;
-      let roomData = null;
-      let roomDrawings = {};
-      let unsubRoom = null;
-      let unsubDrawings = null;
+      let state = {
+        phase: 'home', // home, lobby, prompt, draw, reveal, summary, final
+        players: [], // {id, name, score}
+        settings: { rounds: 1, timer: 0 },
+        roundIndex: 0,
+        totalRounds: 1,
+        guesserId: null,
+        setterId: null,
+        word: '',
+        drawings: [], // {playerId, name, strokes, count, submitted}
+        revealIndex: 0,
+        viewIndex: 0,
+        lastGuess: '',
+        lastGuessSeq: 0,
+        winnerId: null,
+        timerLeft: 0,
+        urgentTriggered: false
+      };
 
+      let timerInterval = null;
       let currentTool = 'line';
       let myStrokes = [];
       let isDrawing = false;
-      let dragStart = null;
-      let dragCurrent = null;
-      let hasSubmittedThisRound = false;
-      let timerInterval = null;
-      let lastProcessedRound = -1;
-      let renderedQrForCode = null;
+      let startPt = null;
+      let mySubmitted = false;
 
-      const $ = (id) => document.getElementById(id);
-
-      // =========================================================================
-      // 3. UI HELPERS
-      // =========================================================================
-      function showToast(msg, type = 'info') {
-        const container = $('toast-container');
-        if (!container) return;
-        const el = document.createElement('div');
-        const colors = {
-          info: 'bg-[#1E293B] text-white',
-          success: 'bg-[#2EC4B6] text-white',
-          error: 'bg-[#FF6B6B] text-white',
-          warn: 'bg-[#FFB703] text-[#1E293B]'
-        };
-        el.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl border-2 border-[#1E293B] shadow-[3px_3px_0_#1E293B] text-xs font-bold text-center animate-pop`;
-        el.textContent = msg;
-        container.appendChild(el);
-        setTimeout(() => {
-          el.style.opacity = '0';
-          el.style.transition = 'opacity 0.25s';
-          setTimeout(() => el.remove(), 250);
-        }, 2400);
-      }
-
-      function showModal(title, bodyText, buttons) {
-        $('modal-title').textContent = title;
-        $('modal-body').textContent = bodyText;
-        const actions = $('modal-actions');
-        actions.innerHTML = '';
-        (buttons || [{ label: '確定', className: 'bg-[#1E293B] text-white' }]).forEach(btn => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = `btn-ink px-4 py-2 text-sm ${btn.className || 'bg-white text-[#1E293B]'}`;
-          b.textContent = btn.label;
-          b.addEventListener('click', () => {
-            $('modal-overlay').classList.add('hidden');
-            if (btn.onClick) btn.onClick();
-          });
-          actions.appendChild(b);
-        });
-        $('modal-overlay').classList.remove('hidden');
+      function setConnBadge(text, ok) {
+        const b = $('conn-badge');
+        b.textContent = text;
+        b.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full ' +
+          (ok ? 'bg-emerald-200 text-emerald-900' : 'bg-slate-200 text-slate-700');
       }
 
       function showView(viewId) {
-        ['view-loading', 'view-home', 'view-lobby', 'view-drawing', 'view-reveal', 'view-summary', 'view-gameover']
-          .forEach(id => {
-            const el = $(id);
-            if (el) el.classList.add('hidden');
-          });
-        const target = $(viewId);
-        if (target) target.classList.remove('hidden');
+        ['view-home', 'view-lobby', 'view-prompt', 'view-draw', 'view-reveal', 'view-summary', 'view-final'].forEach(id => {
+          $(id).classList.toggle('hidden', id !== viewId);
+        });
       }
 
-      function copyTextFallback(text) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.left = '-9999px';
-        document.body.appendChild(ta);
-        ta.select();
+      function genRoomCode() {
+        return String(Math.floor(1000 + Math.random() * 9000));
+      }
+
+      function isValidChineseWord(str) {
+        const s = (str || '').trim();
+        return /^[\u4e00-\u9fff]{1,10}$/.test(s);
+      }
+
+      function initBroadcast(code) {
         try {
-          document.execCommand('copy');
-          showToast('已複製到剪貼簿！', 'success');
-        } catch {
-          showToast('複製失敗，請手動選取', 'error');
-        }
-        ta.remove();
+          if (bc) bc.close();
+          bc = new BroadcastChannel('pikto_room_' + code);
+          bc.onmessage = (ev) => handleMessage(ev.data, null);
+        } catch (e) {}
       }
 
-      function generateRoomCode() {
-        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-        let code = '';
-        for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
-        return code;
-      }
-
-      function pickWordWithBadge(difficulty) {
-        let actualDiff = difficulty;
-        if (difficulty === 'normal') actualDiff = Math.random() < 0.5 ? 'easy' : 'hard';
-        const list = WORD_BANK[actualDiff] || WORD_BANK.easy;
-        return {
-          word: list[Math.floor(Math.random() * list.length)],
-          wordDiff: actualDiff
-        };
-      }
-
-      function isHost() {
-        return !!(roomData && currentUser && roomData.hostId === currentUser.uid);
-      }
-
-      // =========================================================================
-      // 4. DATA LAYER (Cloud Firestore or Local BroadcastChannel)
-      // =========================================================================
-      function applyNestedUpdate(obj, patch) {
-        const out = JSON.parse(JSON.stringify(obj || {}));
-        Object.keys(patch).forEach(key => {
-          const val = patch[key];
-          if (key.includes('.')) {
-            const parts = key.split('.');
-            let cur = out;
-            for (let i = 0; i < parts.length - 1; i++) {
-              if (!cur[parts[i]]) cur[parts[i]] = {};
-              cur = cur[parts[i]];
-            }
-            cur[parts[parts.length - 1]] = val;
-          } else {
-            out[key] = val;
-          }
+      function broadcastState() {
+        if (!isHost) return;
+        const payload = { type: 'STATE', state };
+        Object.values(clientConns).forEach(conn => {
+          try { if (conn.open) conn.send(payload); } catch (e) {}
         });
-        return out;
+        try { if (bc) bc.postMessage(payload); } catch (e) {}
+        try { localStorage.setItem('pikto_state_' + roomCode, JSON.stringify(payload)); } catch (e) {}
+        render();
       }
 
-      async function saveRoom(code, data) {
-        if (useCloud && fb && db) {
-          await fb.setDoc(fb.doc(db, 'artifacts', appId, 'public', 'data', 'pikto_rooms', code), data);
-        } else {
-          localStore.rooms[code] = data;
-          if (bc) bc.postMessage({ type: 'room_update', code, data });
-          if (currentRoomCode === code) {
-            roomData = data;
-            renderCurrentState();
-          }
-        }
-      }
-
-      async function fetchRoom(code) {
-        if (useCloud && fb && db) {
-          const snap = await fb.getDoc(fb.doc(db, 'artifacts', appId, 'public', 'data', 'pikto_rooms', code));
-          return snap.exists() ? snap.data() : null;
-        }
-        return localStore.rooms[code] || null;
-      }
-
-      async function patchRoom(code, patch) {
-        if (useCloud && fb && db) {
-          await fb.updateDoc(fb.doc(db, 'artifacts', appId, 'public', 'data', 'pikto_rooms', code), patch);
-        } else {
-          const next = applyNestedUpdate(localStore.rooms[code], patch);
-          localStore.rooms[code] = next;
-          if (bc) bc.postMessage({ type: 'room_update', code, data: next });
-          if (currentRoomCode === code) {
-            roomData = next;
-            renderCurrentState();
-          }
-        }
-      }
-
-      async function saveDrawing(code, uid, data) {
-        if (useCloud && fb && db) {
-          await fb.setDoc(fb.doc(db, 'artifacts', appId, 'public', 'data', 'pikto_rooms', code, 'drawings', uid), data);
-        } else {
-          if (!localStore.drawings[code]) localStore.drawings[code] = {};
-          localStore.drawings[code][uid] = data;
-          if (bc) bc.postMessage({ type: 'drawing_update', code, uid, data });
-          if (currentRoomCode === code) {
-            roomDrawings = { ...localStore.drawings[code] };
-            onDrawingsChanged();
-          }
-        }
-      }
-
-      async function clearDrawingsSubcollection(code) {
-        if (useCloud && fb && db) {
-          const uids = new Set([
-            ...Object.keys(roomDrawings || {}),
-            ...Object.keys((roomData && roomData.players) || {})
-          ]);
-          for (const uid of uids) {
-            try {
-              await fb.deleteDoc(fb.doc(db, 'artifacts', appId, 'public', 'data', 'pikto_rooms', code, 'drawings', uid));
-            } catch {}
-          }
-        } else {
-          localStore.drawings[code] = {};
-          roomDrawings = {};
-          if (bc) {
-            Object.keys((roomData && roomData.players) || {}).forEach(uid => {
-              bc.postMessage({ type: 'drawing_update', code, uid, deleted: true });
-            });
-          }
-        }
-      }
-
-      function subscribeToRoom(code) {
-        unsubscribeRoom();
-        currentRoomCode = code;
-        $('header-room-badge').classList.remove('hidden');
-        $('header-room-code').textContent = code;
-
-        if (useCloud && fb && db) {
-          unsubRoom = fb.onSnapshot(
-            fb.doc(db, 'artifacts', appId, 'public', 'data', 'pikto_rooms', code),
-            (snap) => {
-              if (!snap.exists()) {
-                showToast('房間已關閉', 'warn');
-                leaveRoomLocal();
-                return;
-              }
-              roomData = snap.data();
-              renderCurrentState();
-            },
-            (err) => {
-              console.error('Room listener error:', err);
-              showToast('連線同步發生錯誤', 'error');
-            }
-          );
-
-          unsubDrawings = fb.onSnapshot(
-            fb.collection(db, 'artifacts', appId, 'public', 'data', 'pikto_rooms', code, 'drawings'),
-            (snap) => {
-              roomDrawings = {};
-              snap.forEach(d => { roomDrawings[d.id] = d.data(); });
-              onDrawingsChanged();
-            },
-            (err) => console.error('Drawings listener error:', err)
-          );
-        } else {
-          roomData = localStore.rooms[code] || null;
-          roomDrawings = { ...(localStore.drawings[code] || {}) };
-          renderCurrentState();
-        }
-      }
-
-      function onDrawingsChanged() {
-        if (!roomData) return;
-        if (roomData.status === 'drawing') {
-          checkDrawingProgressAndAutoTrigger();
-          renderDrawingProgress();
-        } else if (roomData.status === 'reveal') {
-          renderRevealPhase();
-        } else if (roomData.status === 'round_summary') {
-          renderSummaryPhase();
-        }
-      }
-
-      function unsubscribeRoom() {
-        if (unsubRoom) { try { unsubRoom(); } catch {} unsubRoom = null; }
-        if (unsubDrawings) { try { unsubDrawings(); } catch {} unsubDrawings = null; }
-        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-      }
-
-      function leaveRoomLocal() {
-        unsubscribeRoom();
-        currentRoomCode = null;
-        roomData = null;
-        roomDrawings = {};
-        renderedQrForCode = null;
-        $('header-room-badge').classList.add('hidden');
-        showView('view-home');
-      }
-
-      // =========================================================================
-      // 5. COLOR PICKER & NICKNAME
-      // =========================================================================
-      function renderColorPicker() {
-        const container = $('color-picker');
-        container.innerHTML = '';
-        AVATAR_COLORS.forEach((color, i) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = `w-8 h-8 rounded-full border-2 border-[#1E293B] cursor-pointer transition-transform ${i === 0 ? 'scale-110 ring-2 ring-[#1E293B] ring-offset-1' : ''}`;
-          btn.style.backgroundColor = color;
-          btn.addEventListener('click', () => {
-            selectedColor = color;
-            Array.from(container.children).forEach(c =>
-              c.classList.remove('scale-110', 'ring-2', 'ring-[#1E293B]', 'ring-offset-1')
-            );
-            btn.classList.add('scale-110', 'ring-2', 'ring-[#1E293B]', 'ring-offset-1');
-          });
-          container.appendChild(btn);
-        });
-      }
-
-      function getNicknameOrWarn() {
-        const name = $('input-nickname').value.trim();
-        if (!name) {
-          showToast('請先輸入你的暱稱！', 'warn');
-          $('input-nickname').focus();
-          return null;
-        }
-        return name;
-      }
-
-      // =========================================================================
-      // 6. STATE ROUTER
-      // =========================================================================
-      function renderCurrentState() {
-        if (!roomData || !currentUser) return;
-        const status = roomData.status;
-
-        if (status === 'lobby') {
-          lastProcessedRound = -1;
-          renderLobby();
-          showView('view-lobby');
-        } else if (status === 'drawing') {
-          if (lastProcessedRound !== roomData.currentRound) {
-            lastProcessedRound = roomData.currentRound;
-            myStrokes = [];
-            hasSubmittedThisRound = !!roomDrawings[currentUser.uid];
-            setTool('line');
-          }
-          renderDrawingPhase();
-          showView('view-drawing');
-        } else if (status === 'reveal') {
-          renderRevealPhase();
-          showView('view-reveal');
-        } else if (status === 'round_summary') {
-          renderSummaryPhase();
-          showView('view-summary');
-        } else if (status === 'game_over') {
-          renderGameOver();
-          showView('view-gameover');
-        }
-      }
-
-      // =========================================================================
-      // 7. LOBBY
-      // =========================================================================
-      function renderLobby() {
-        $('lobby-room-code').textContent = roomData.roomCode;
-
-        if (renderedQrForCode !== roomData.roomCode) {
-          renderedQrForCode = roomData.roomCode;
-          const qrContainer = $('qr-code-container');
-          qrContainer.innerHTML = '';
-          try {
-            if (typeof QRCode !== 'undefined') {
-              const url = `${window.location.origin}${window.location.pathname}?room=${roomData.roomCode}`;
-              new QRCode(qrContainer, {
-                text: url,
-                width: 66,
-                height: 66,
-                colorDark: "#1E293B",
-                colorLight: "#FFFFFF",
-                correctLevel: QRCode.CorrectLevel.L
-              });
-            } else {
-              qrContainer.textContent = roomData.roomCode;
-            }
-          } catch (e) {
-            qrContainer.textContent = roomData.roomCode;
-          }
-        }
-
-        const players = Object.values(roomData.players || {}).sort((a, b) => a.joinedAt - b.joinedAt);
-        const count = players.length;
-        $('lobby-player-count').textContent = count;
-
-        const hint = $('lobby-count-hint');
-        if (count < 3) {
-          hint.textContent = `還差 ${3 - count} 人即可開始`;
-          hint.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
-        } else {
-          hint.textContent = '人數已達標！可以開始';
-          hint.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
-        }
-
-        const listEl = $('lobby-players-list');
-        listEl.innerHTML = '';
-        players.forEach(p => {
-          const div = document.createElement('div');
-          div.className = 'flex items-center gap-2 p-2 rounded-xl border-2 border-[#1E293B] bg-slate-50';
-          const initial = (p.name || '?').slice(0, 1);
-          const isRoomHost = p.uid === roomData.hostId;
-          div.innerHTML = `
-            <div class="w-8 h-8 rounded-full border-2 border-[#1E293B] flex-shrink-0 flex items-center justify-center text-white font-black text-sm" style="background:${p.color}">${initial}</div>
-            <div class="min-w-0 flex-1">
-              <p class="font-black text-xs truncate">${p.name} ${p.uid === currentUser.uid ? '<span class="text-[#2EC4B6]">(你)</span>' : ''}</p>
-              <p class="text-[10px] font-bold text-slate-500">${isRoomHost ? '👑 房主' : '玩家'}</p>
-            </div>
-          `;
-          listEl.appendChild(div);
-        });
-
-        if (isHost()) {
-          $('host-settings-panel').classList.remove('hidden');
-          $('guest-waiting-banner').classList.add('hidden');
-          updateSettingBtnStyles('setting-difficulty', roomData.settings.difficulty);
-          updateSettingBtnStyles('setting-rounds', String(roomData.settings.roundsPerGuesser));
-          updateSettingBtnStyles('setting-timer', String(roomData.settings.drawTimer));
-          $('btn-start-game').disabled = count < 3;
-        } else {
-          $('host-settings-panel').classList.add('hidden');
-          $('guest-waiting-banner').classList.remove('hidden');
-          const diffMap = { easy: '天使簡單', normal: '混合標準', hard: '惡魔困難' };
-          const timerMap = { 0: '不限時', 60: '60秒', 90: '90秒' };
-          $('guest-settings-summary').textContent =
-            `難度：${diffMap[roomData.settings.difficulty]} ｜ ${roomData.settings.roundsPerGuesser}輪 ｜ ${timerMap[roomData.settings.drawTimer]}`;
-        }
-      }
-
-      function updateSettingBtnStyles(groupId, activeVal) {
-        document.querySelectorAll(`#${groupId} .setting-btn`).forEach(btn => {
-          if (btn.dataset.val === activeVal) {
-            btn.className = 'setting-btn btn-ink py-2 px-1 bg-[#1E293B] text-white text-xs font-bold';
-          } else {
-            btn.className = 'setting-btn btn-ink py-2 px-1 bg-white text-slate-700 text-xs font-bold';
-          }
-        });
-      }
-
-      async function startRound(roundNum, totalRounds, order, playersMap) {
-        const guesserId = order[(roundNum - 1) % order.length];
-        const { word, wordDiff } = pickWordWithBadge(roomData.settings.difficulty);
-        await clearDrawingsSubcollection(currentRoomCode);
-        await patchRoom(currentRoomCode, {
-          status: 'drawing',
-          players: playersMap || roomData.players,
-          playerOrder: order,
-          currentRound: roundNum,
-          totalRounds,
-          guesserId,
-          word,
-          wordDiff,
-          roundStartedAt: Date.now(),
-          countdownEndsAt: null,
-          revealOrder: [],
-          revealIndex: 0,
-          lastGuess: '',
-          roundResult: null,
-          updatedAt: Date.now()
-        });
-      }
-
-      // =========================================================================
-      // 8. DRAWING PHASE & VECTOR CANVAS
-      // =========================================================================
-      function renderDrawingPhase() {
-        const isGuesser = roomData.guesserId === currentUser.uid;
-        $('draw-round-info').textContent = `${roomData.currentRound}/${roomData.totalRounds}`;
-
-        if (isGuesser) {
-          $('drawing-guesser-view').classList.remove('hidden');
-          $('drawing-drawer-view').classList.add('hidden');
-        } else {
-          $('drawing-guesser-view').classList.add('hidden');
-          $('drawing-drawer-view').classList.remove('hidden');
-
-          $('draw-secret-word').textContent = roomData.word;
-          const badge = $('draw-diff-badge');
-          if (roomData.wordDiff === 'easy') {
-            badge.textContent = '天使簡單';
-            badge.className = 'inline-block text-[10px] font-black px-2 py-0.5 rounded-full border border-[#1E293B] mr-1.5 bg-[#D1FAE5] text-[#065F46]';
-          } else {
-            badge.textContent = '惡魔困難';
-            badge.className = 'inline-block text-[10px] font-black px-2 py-0.5 rounded-full border border-[#1E293B] mr-1.5 bg-[#FEE2E2] text-[#991B1B]';
-          }
-
-          const alreadyDone = !!roomDrawings[currentUser.uid] || hasSubmittedThisRound;
-          if (alreadyDone) {
-            $('draw-submitted-overlay').classList.remove('hidden');
-            $('submitted-stroke-count').textContent = roomDrawings[currentUser.uid]?.strokeCount ?? myStrokes.length;
-            $('btn-submit-drawing').disabled = true;
-          } else {
-            $('draw-submitted-overlay').classList.add('hidden');
-            $('btn-submit-drawing').disabled = false;
-          }
-
-          requestAnimationFrame(() => {
-            resizeDrawCanvas();
-            redrawMainCanvas();
-          });
-        }
-
-        renderDrawingProgress();
-        startTimerLoop();
-      }
-
-      function renderDrawingProgress() {
-        if (!roomData) return;
-        const drawers = Object.values(roomData.players || {}).filter(p => p.uid !== roomData.guesserId);
-        const doneCount = drawers.filter(d => !!roomDrawings[d.uid]).length;
-        const total = drawers.length;
-
-        $('draw-progress-text').textContent = `${doneCount}/${total}`;
-        $('guesser-progress-label').textContent = `${doneCount} / ${total}`;
-        $('guesser-progress-bar').style.width = total > 0 ? `${(doneCount / total) * 100}%` : '0%';
-
-        const statusWrap = $('guesser-drawers-status');
-        statusWrap.innerHTML = '';
-        drawers.forEach(d => {
-          const done = !!roomDrawings[d.uid];
-          const chip = document.createElement('span');
-          chip.className = `px-2.5 py-1 rounded-full text-xs font-bold border-2 border-[#1E293B] ${done ? 'bg-[#2EC4B6] text-white' : 'bg-slate-100 text-slate-500'}`;
-          chip.textContent = `${done ? '✓ ' : '✎ '}${d.name}`;
-          statusWrap.appendChild(chip);
-        });
-      }
-
-      function startTimerLoop() {
-        if (timerInterval) clearInterval(timerInterval);
-        const tick = () => {
-          if (!roomData || roomData.status !== 'drawing') {
-            clearInterval(timerInterval);
-            return;
-          }
-
-          if (roomData.countdownEndsAt) {
-            const left = Math.max(0, Math.ceil((roomData.countdownEndsAt - Date.now()) / 1000));
-            $('final-countdown-banner').classList.remove('hidden');
-            $('final-countdown-sec').textContent = left;
-            if (left <= 0 && !hasSubmittedThisRound && roomData.guesserId !== currentUser.uid) {
-              submitMyDrawing(true);
-            }
-          } else {
-            $('final-countdown-banner').classList.add('hidden');
-          }
-
-          const limit = roomData.settings.drawTimer;
-          if (limit > 0 && roomData.roundStartedAt) {
-            $('draw-timer-badge').classList.remove('hidden');
-            const elapsed = Math.floor((Date.now() - roomData.roundStartedAt) / 1000);
-            const left = Math.max(0, limit - elapsed);
-            $('draw-timer-sec').textContent = left;
-            if (left <= 0 && !hasSubmittedThisRound && roomData.guesserId !== currentUser.uid) {
-              submitMyDrawing(true);
-            }
-          } else {
-            $('draw-timer-badge').classList.add('hidden');
-          }
-
-          if (isHost()) {
-            const drawers = Object.values(roomData.players || {}).filter(p => p.uid !== roomData.guesserId);
-            const allDone = drawers.length > 0 && drawers.every(d => !!roomDrawings[d.uid]);
-            const countdownExpired = roomData.countdownEndsAt && Date.now() > roomData.countdownEndsAt + 1200;
-            if (allDone || countdownExpired) {
-              clearInterval(timerInterval);
-              proceedToRevealPhase();
-            }
-          }
-        };
-        tick();
-        timerInterval = setInterval(tick, 500);
-      }
-
-      async function checkDrawingProgressAndAutoTrigger() {
-        if (!isHost() || !roomData || roomData.status !== 'drawing') return;
-        const drawers = Object.values(roomData.players || {}).filter(p => p.uid !== roomData.guesserId);
-        const doneCount = drawers.filter(d => !!roomDrawings[d.uid]).length;
-
-        if (drawers.length >= 2 && doneCount === drawers.length - 1 && !roomData.countdownEndsAt) {
-          await patchRoom(currentRoomCode, { countdownEndsAt: Date.now() + 10000 });
-        }
-        if (doneCount >= drawers.length && drawers.length > 0) {
-          proceedToRevealPhase();
-        }
-      }
-
-      async function proceedToRevealPhase() {
-        if (!isHost() || !roomData || roomData.status !== 'drawing') return;
-        const drawers = Object.values(roomData.players || {}).filter(p => p.uid !== roomData.guesserId);
-
-        const sorted = drawers.map(d => {
-          const dr = roomDrawings[d.uid];
-          return {
-            uid: d.uid,
-            strokeCount: dr ? dr.strokeCount : 0,
-            submittedAt: dr ? dr.submittedAt : Number.MAX_SAFE_INTEGER,
-            hasStrokes: dr ? dr.strokeCount > 0 : false
-          };
-        }).sort((a, b) => {
-          if (a.hasStrokes !== b.hasStrokes) return a.hasStrokes ? -1 : 1;
-          if (a.strokeCount !== b.strokeCount) return a.strokeCount - b.strokeCount;
-          return a.submittedAt - b.submittedAt;
-        });
-
-        await patchRoom(currentRoomCode, {
-          status: 'reveal',
-          revealOrder: sorted.map(s => s.uid),
-          revealIndex: 0,
-          lastGuess: '',
-          updatedAt: Date.now()
-        });
-      }
-
-      function resizeDrawCanvas() {
-        const drawCanvas = $('draw-canvas');
-        const rect = drawCanvas.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) return;
-        const dpr = window.devicePixelRatio || 1;
-        drawCanvas.width = rect.width * dpr;
-        drawCanvas.height = rect.height * dpr;
-        const ctx = drawCanvas.getContext('2d');
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
-
-      function renderStrokesToCanvas(canvas, strokes, previewStroke = null) {
-        if (!canvas) return;
-        const rect = canvas.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) return;
-        const dpr = window.devicePixelRatio || 1;
-        if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
-          canvas.width = Math.round(rect.width * dpr);
-          canvas.height = Math.round(rect.height * dpr);
-        }
-        const ctx = canvas.getContext('2d');
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, rect.width, rect.height);
-
-        const w = rect.width;
-        const h = rect.height;
-        const lineW = Math.max(2.5, Math.min(5, w * 0.014));
-
-        const drawOne = (s, isPreview = false) => {
-          ctx.save();
-          ctx.strokeStyle = isPreview ? '#FF6B6B' : '#1E293B';
-          ctx.lineWidth = lineW;
-          ctx.lineCap = 'round';
-          ctx.lineJoin = 'round';
-          if (isPreview) ctx.setLineDash([6, 4]);
-
-          const x1 = s.x1 * w, y1 = s.y1 * h;
-          const x2 = s.x2 * w, y2 = s.y2 * h;
-
-          ctx.beginPath();
-          if (s.type === 'line') {
-            ctx.moveTo(x1, y1);
-            ctx.lineTo(x2, y2);
-          } else if (s.type === 'circle') {
-            const cx = (x1 + x2) / 2;
-            const cy = (y1 + y2) / 2;
-            const rx = Math.abs(x2 - x1) / 2;
-            const ry = Math.abs(y2 - y1) / 2;
-            ctx.ellipse(cx, cy, Math.max(2, rx), Math.max(2, ry), 0, 0, Math.PI * 2);
-          }
-          ctx.stroke();
-          ctx.restore();
-        };
-
-        (strokes || []).forEach(s => drawOne(s, false));
-        if (previewStroke) drawOne(previewStroke, true);
-      }
-
-      function redrawMainCanvas() {
-        let preview = null;
-        if (isDrawing && dragStart && dragCurrent) {
-          preview = {
-            type: currentTool,
-            x1: dragStart.x, y1: dragStart.y,
-            x2: dragCurrent.x, y2: dragCurrent.y
-          };
-        }
-        renderStrokesToCanvas($('draw-canvas'), myStrokes, preview);
-        $('draw-stroke-count').textContent = myStrokes.length;
-      }
-
-      function setTool(tool) {
-        currentTool = tool;
-        $('tool-line').className = `btn-ink py-2.5 flex flex-col items-center justify-center gap-0.5 text-xs ${tool === 'line' ? 'bg-[#1E293B] text-white' : 'bg-white text-[#1E293B]'}`;
-        $('tool-circle').className = `btn-ink py-2.5 flex flex-col items-center justify-center gap-0.5 text-xs ${tool === 'circle' ? 'bg-[#1E293B] text-white' : 'bg-white text-[#1E293B]'}`;
-      }
-
-      async function submitMyDrawing(silent = false) {
-        if (hasSubmittedThisRound || !currentUser || !currentRoomCode) return;
-        hasSubmittedThisRound = true;
-        $('btn-submit-drawing').disabled = true;
-
-        try {
-          await saveDrawing(currentRoomCode, currentUser.uid, {
-            uid: currentUser.uid,
-            strokes: myStrokes,
-            strokeCount: myStrokes.length,
-            submittedAt: Date.now()
-          });
-          $('draw-submitted-overlay').classList.remove('hidden');
-          $('submitted-stroke-count').textContent = myStrokes.length;
-          if (!silent) showToast('作品已送出！', 'success');
-        } catch (e) {
-          console.error(e);
-          hasSubmittedThisRound = false;
-          $('btn-submit-drawing').disabled = false;
-          showToast('送出失敗，請重試', 'error');
-        }
-      }
-
-      // =========================================================================
-      // 9. REVEAL & GUESSING
-      // =========================================================================
-      function renderRevealPhase() {
-        if (!roomData || !currentUser) return;
-        const order = roomData.revealOrder || [];
-        const idx = Math.min(roomData.revealIndex || 0, Math.max(0, order.length - 1));
-        const activeUid = order[idx];
-        const activePlayer = roomData.players[activeUid];
-        const activeDrawing = roomDrawings[activeUid];
-        const guesser = roomData.players[roomData.guesserId];
-        const isGuesser = roomData.guesserId === currentUser.uid;
-
-        $('reveal-guesser-name').textContent = guesser ? guesser.name : '--';
-        $('reveal-step-text').textContent = `${idx + 1}/${order.length}`;
-
-        if (activePlayer) {
-          $('reveal-artist-avatar').style.backgroundColor = activePlayer.color;
-          $('reveal-artist-avatar').textContent = activePlayer.name.slice(0, 1);
-          $('reveal-artist-name').textContent = activePlayer.name;
-        }
-        $('reveal-artist-strokes').textContent = `${activeDrawing?.strokeCount ?? 0} 筆畫`;
-
-        requestAnimationFrame(() => {
-          renderStrokesToCanvas($('reveal-main-canvas'), activeDrawing?.strokes || []);
-        });
-
-        if (idx > 0) {
-          $('reveal-previous-section').classList.remove('hidden');
-          const prevGrid = $('reveal-previous-grid');
-          prevGrid.innerHTML = '';
-          for (let i = 0; i < idx; i++) {
-            const pUid = order[i];
-            const pInfo = roomData.players[pUid];
-            const pDraw = roomDrawings[pUid];
-            const card = document.createElement('div');
-            card.className = 'flex-shrink-0 w-24 board-card-sm p-1.5 bg-white';
-            card.innerHTML = `
-              <canvas class="w-full aspect-square rounded-lg border border-slate-300 bg-white block" id="prev-canvas-${i}"></canvas>
-              <p class="text-[10px] font-bold truncate mt-1 text-center">${pInfo?.name || ''} (${pDraw?.strokeCount ?? 0}筆)</p>
-            `;
-            prevGrid.appendChild(card);
-            requestAnimationFrame(() => {
-              renderStrokesToCanvas($(`prev-canvas-${i}`), pDraw?.strokes || []);
-            });
-          }
-        } else {
-          $('reveal-previous-section').classList.add('hidden');
-        }
-
-        if (isGuesser) {
-          $('reveal-secret-banner').classList.add('hidden');
-          $('reveal-judge-box').classList.add('hidden');
-          $('reveal-guesser-box').classList.remove('hidden');
-        } else {
-          $('reveal-secret-banner').classList.remove('hidden');
-          $('reveal-secret-word').textContent = roomData.word;
-          $('reveal-judge-box').classList.remove('hidden');
-          $('reveal-guesser-box').classList.add('hidden');
-        }
-
-        if (roomData.lastGuess) {
-          $('reveal-last-guess-banner').classList.remove('hidden');
-          $('reveal-last-guess-text').textContent = roomData.lastGuess;
-        } else {
-          $('reveal-last-guess-banner').classList.add('hidden');
-        }
-      }
-
-      // =========================================================================
-      // 10. ROUND SUMMARY & GAME OVER
-      // =========================================================================
-      function renderSummaryPhase() {
-        if (!roomData) return;
-        const res = roomData.roundResult || {};
-        const badge = $('summary-result-badge');
-        $('summary-answer').textContent = roomData.word;
-
-        if (res.success) {
-          const artist = roomData.players[res.artistId];
-          const guesser = roomData.players[res.guesserId];
-          badge.textContent = '🎉 猜對了！';
-          badge.className = 'inline-block px-3 py-0.5 rounded-full text-xs font-black border border-[#1E293B] mb-2 bg-[#D1FAE5] text-[#065F46]';
-          $('summary-score-detail').textContent =
-            `畫家「${artist?.name || ''}」+2 分 ｜ 猜題者「${guesser?.name || ''}」+1 分`;
-        } else {
-          badge.textContent = '😅 沒人猜中';
-          badge.className = 'inline-block px-3 py-0.5 rounded-full text-xs font-black border border-[#1E293B] mb-2 bg-[#FEE2E2] text-[#991B1B]';
-          $('summary-score-detail').textContent = '本回合無人得分，下一回合加油！';
-        }
-
-        const gallery = $('summary-gallery');
-        gallery.innerHTML = '';
-        const order = roomData.revealOrder || [];
-        order.forEach((uid, i) => {
-          const p = roomData.players[uid];
-          const dr = roomDrawings[uid];
-          const isWinner = res.success && res.artistId === uid;
-          const card = document.createElement('div');
-          card.className = `board-card-sm p-2 bg-white ${isWinner ? 'ring-2 ring-[#2EC4B6] bg-emerald-50/40' : ''}`;
-          card.innerHTML = `
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-[11px] font-black truncate">${isWinner ? '⭐ ' : ''}${p?.name || ''}</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300">${dr?.strokeCount ?? 0}筆</span>
-            </div>
-            <canvas id="sum-canvas-${i}" class="w-full aspect-square rounded-lg border border-slate-300 bg-white block"></canvas>
-          `;
-          gallery.appendChild(card);
-          requestAnimationFrame(() => {
-            renderStrokesToCanvas($(`sum-canvas-${i}`), dr?.strokes || []);
-          });
-        });
-
-        if (isHost()) {
-          $('btn-next-round').classList.remove('hidden');
-          $('summary-guest-wait').classList.add('hidden');
-          $('btn-next-round').textContent = roomData.currentRound >= roomData.totalRounds
-            ? '查看最終頒獎台 🏆'
-            : `進入第 ${roomData.currentRound + 1} 回合`;
-        } else {
-          $('btn-next-round').classList.add('hidden');
-          $('summary-guest-wait').classList.remove('hidden');
-        }
-      }
-
-      function renderGameOver() {
-        if (!roomData) return;
-        const ranked = Object.values(roomData.players || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
-        const list = $('leaderboard-list');
-        list.innerHTML = '';
-
-        const medals = ['🥇', '🥈', '🥉'];
-        ranked.forEach((p, idx) => {
-          const div = document.createElement('div');
-          div.className = `board-card-sm p-3.5 flex items-center justify-between ${idx === 0 ? 'bg-[#FEF3C7]' : 'bg-white'}`;
-          div.innerHTML = `
-            <div class="flex items-center gap-3">
-              <span class="text-xl font-black w-7 text-center">${medals[idx] || idx + 1}</span>
-              <div class="w-9 h-9 rounded-full border-2 border-[#1E293B] flex items-center justify-center text-white font-black" style="background:${p.color}">
-                ${(p.name || '?').slice(0, 1)}
-              </div>
-              <span class="font-black text-base">${p.name}</span>
-            </div>
-            <span class="text-xl font-black text-[#FF6B6B]">${p.score || 0} <span class="text-xs text-slate-500">分</span></span>
-          `;
-          list.appendChild(div);
-        });
-
-        if (isHost()) {
-          $('btn-play-again').classList.remove('hidden');
-        } else {
-          $('btn-play-again').classList.add('hidden');
-        }
-      }
-
-      // =========================================================================
-      // 11. EVENT BINDINGS (All attached cleanly via addEventListener)
-      // =========================================================================
-      function bindEvents() {
-        // Home: Create Room
-        $('btn-create-room').addEventListener('click', async () => {
-          const name = getNicknameOrWarn();
-          if (!name) return;
-
-          const code = generateRoomCode();
-          const initialRoom = {
-            roomCode: code,
-            hostId: currentUser.uid,
-            status: 'lobby',
-            settings: {
-              difficulty: 'normal',
-              roundsPerGuesser: 1,
-              drawTimer: 60
-            },
-            players: {
-              [currentUser.uid]: {
-                uid: currentUser.uid,
-                name,
-                color: selectedColor,
-                score: 0,
-                joinedAt: Date.now()
-              }
-            },
-            playerOrder: [currentUser.uid],
-            currentRound: 0,
-            totalRounds: 0,
-            guesserId: null,
-            word: '',
-            wordDiff: 'easy',
-            roundStartedAt: null,
-            countdownEndsAt: null,
-            revealOrder: [],
-            revealIndex: 0,
-            lastGuess: '',
-            roundResult: null,
-            updatedAt: Date.now()
-          };
-
-          try {
-            await saveRoom(code, initialRoom);
-            subscribeToRoom(code);
-            showToast(useCloud ? `已建立房間 ${code}` : `已建立房間 ${code}（本機/分頁同步模式）`, 'success');
-          } catch (e) {
-            console.error(e);
-            showToast('建立房間失敗', 'error');
-          }
-        });
-
-        // Home: Join Room
-        $('btn-join-room').addEventListener('click', async () => {
-          const name = getNicknameOrWarn();
-          if (!name) return;
-
-          const code = $('input-room-code').value.trim().toUpperCase();
-          if (code.length !== 4) {
-            showToast('請輸入正確的 4 碼房號', 'warn');
-            return;
-          }
-
-          try {
-            const data = await fetchRoom(code);
-            if (!data) {
-              showToast('找不到這個房間，請確認房號', 'error');
-              return;
-            }
-            const existingPlayers = data.players || {};
-            if (!existingPlayers[currentUser.uid] && Object.keys(existingPlayers).length >= 11) {
-              showToast('房間已滿（上限 11 人）', 'error');
-              return;
-            }
-            if (data.status !== 'lobby' && !existingPlayers[currentUser.uid]) {
-              showToast('遊戲已經開始囉，請等下一局', 'warn');
-              return;
-            }
-
-            const updatedPlayers = { ...existingPlayers };
-            updatedPlayers[currentUser.uid] = {
-              uid: currentUser.uid,
-              name,
-              color: selectedColor,
-              score: existingPlayers[currentUser.uid]?.score || 0,
-              joinedAt: existingPlayers[currentUser.uid]?.joinedAt || Date.now()
-            };
-
-            const updatedOrder = data.playerOrder ? [...data.playerOrder] : [];
-            if (!updatedOrder.includes(currentUser.uid)) updatedOrder.push(currentUser.uid);
-
-            await patchRoom(code, {
-              players: updatedPlayers,
-              playerOrder: updatedOrder,
-              updatedAt: Date.now()
-            });
-            subscribeToRoom(code);
-          } catch (e) {
-            console.error(e);
-            showToast('加入房間失敗', 'error');
-          }
-        });
-
-        // Lobby: Header badge & Copy link & Leave
-        $('header-room-badge').addEventListener('click', () => {
-          if (currentRoomCode) copyTextFallback(currentRoomCode);
-        });
-
-        $('btn-copy-link').addEventListener('click', () => {
-          if (!currentRoomCode) return;
-          const url = `${window.location.origin}${window.location.pathname}?room=${currentRoomCode}`;
-          copyTextFallback(url);
-        });
-
-        $('btn-leave-room').addEventListener('click', () => {
-          showModal('離開房間', '確定要離開目前房間嗎？', [
-            { label: '取消', className: 'bg-white text-[#1E293B]' },
-            { label: '離開', className: 'bg-[#FF6B6B] text-white', onClick: () => leaveRoomLocal() }
-          ]);
-        });
-
-        // Lobby: Host Settings
-        document.querySelectorAll('#setting-difficulty .setting-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            if (isHost()) patchRoom(currentRoomCode, { 'settings.difficulty': btn.dataset.val });
-          });
-        });
-        document.querySelectorAll('#setting-rounds .setting-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            if (isHost()) patchRoom(currentRoomCode, { 'settings.roundsPerGuesser': Number(btn.dataset.val) });
-          });
-        });
-        document.querySelectorAll('#setting-timer .setting-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            if (isHost()) patchRoom(currentRoomCode, { 'settings.drawTimer': Number(btn.dataset.val) });
-          });
-        });
-
-        // Lobby: Start Game
-        $('btn-start-game').addEventListener('click', async () => {
-          if (!isHost() || !roomData) return;
-          const order = Object.values(roomData.players).sort((a, b) => a.joinedAt - b.joinedAt).map(p => p.uid);
-          if (order.length < 3) {
-            showToast('至少需要 3 人才能開始遊戲', 'warn');
-            return;
-          }
-          const totalRounds = order.length * roomData.settings.roundsPerGuesser;
-          const resetPlayers = {};
-          Object.values(roomData.players).forEach(p => {
-            resetPlayers[p.uid] = { ...p, score: 0 };
-          });
-          await startRound(1, totalRounds, order, resetPlayers);
-        });
-
-        // Drawing Tools
-        $('tool-line').addEventListener('click', () => setTool('line'));
-        $('tool-circle').addEventListener('click', () => setTool('circle'));
-        $('tool-undo').addEventListener('click', () => {
-          if (hasSubmittedThisRound) return;
-          myStrokes.pop();
-          redrawMainCanvas();
-        });
-        $('tool-clear').addEventListener('click', () => {
-          if (hasSubmittedThisRound) return;
-          myStrokes = [];
-          redrawMainCanvas();
-        });
-
-        $('btn-submit-drawing').addEventListener('click', () => {
-          if (myStrokes.length === 0) {
-            showModal('確定要送出空白畫布？', '你目前還沒有畫任何線條或圓形，空白畫作會被排在最後一位揭曉喔！', [
-              { label: '回去繼續畫', className: 'bg-white text-[#1E293B]' },
-              { label: '確定送出', className: 'bg-[#FF6B6B] text-white', onClick: () => submitMyDrawing(true) }
-            ]);
-            return;
-          }
-          submitMyDrawing(false);
-        });
-
-        // Canvas Pointer / Touch drawing
-        const drawCanvas = $('draw-canvas');
-        const getNormalizedPoint = (e) => {
-          const rect = drawCanvas.getBoundingClientRect();
-          const clientX = (e.touches && e.touches[0]) ? e.touches[0].clientX : e.clientX;
-          const clientY = (e.touches && e.touches[0]) ? e.touches[0].clientY : e.clientY;
-          return {
-            x: Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)),
-            y: Math.max(0, Math.min(1, (clientY - rect.top) / rect.height))
-          };
-        };
-
-        const onPointerDown = (e) => {
-          if (hasSubmittedThisRound || roomDrawings[currentUser?.uid]) return;
-          e.preventDefault();
-          isDrawing = true;
-          dragStart = getNormalizedPoint(e);
-          dragCurrent = dragStart;
-          redrawMainCanvas();
-        };
-
-        const onPointerMove = (e) => {
-          if (!isDrawing) return;
-          e.preventDefault();
-          dragCurrent = getNormalizedPoint(e);
-          redrawMainCanvas();
-        };
-
-        const onPointerUp = (e) => {
-          if (!isDrawing) return;
-          if (e.cancelable) e.preventDefault();
-          isDrawing = false;
-          if (dragStart && dragCurrent) {
-            const dist = Math.hypot(dragCurrent.x - dragStart.x, dragCurrent.y - dragStart.y);
-            if (dist > 0.025) {
-              myStrokes.push({
-                type: currentTool,
-                x1: Number(dragStart.x.toFixed(4)),
-                y1: Number(dragStart.y.toFixed(4)),
-                x2: Number(dragCurrent.x.toFixed(4)),
-                y2: Number(dragCurrent.y.toFixed(4))
-              });
-            }
-          }
-          dragStart = null;
-          dragCurrent = null;
-          redrawMainCanvas();
-        };
-
-        drawCanvas.addEventListener('pointerdown', onPointerDown);
-        drawCanvas.addEventListener('pointermove', onPointerMove);
-        window.addEventListener('pointerup', onPointerUp);
-        drawCanvas.addEventListener('touchstart', onPointerDown, { passive: false });
-        drawCanvas.addEventListener('touchmove', onPointerMove, { passive: false });
-        drawCanvas.addEventListener('touchend', onPointerUp, { passive: false });
-
-        // Reveal: Guess & Judge
-        $('btn-send-guess').addEventListener('click', async () => {
-          const text = $('input-guess-text').value.trim();
-          if (!text || !currentRoomCode) return;
-          $('input-guess-text').value = '';
-          await patchRoom(currentRoomCode, { lastGuess: text });
-          showToast('已送出猜測！', 'info');
-        });
-
-        $('btn-judge-correct').addEventListener('click', async () => {
-          if (!roomData || roomData.guesserId === currentUser.uid) return;
-          const order = roomData.revealOrder || [];
-          const activeUid = order[roomData.revealIndex || 0];
-          const guesserUid = roomData.guesserId;
-
-          const updatedPlayers = { ...roomData.players };
-          if (updatedPlayers[activeUid]) {
-            updatedPlayers[activeUid] = { ...updatedPlayers[activeUid], score: (updatedPlayers[activeUid].score || 0) + 2 };
-          }
-          if (updatedPlayers[guesserUid]) {
-            updatedPlayers[guesserUid] = { ...updatedPlayers[guesserUid], score: (updatedPlayers[guesserUid].score || 0) + 1 };
-          }
-
-          await patchRoom(currentRoomCode, {
-            status: 'round_summary',
-            players: updatedPlayers,
-            roundResult: { success: true, artistId: activeUid, guesserId: guesserUid },
-            updatedAt: Date.now()
-          });
-        });
-
-        $('btn-judge-wrong').addEventListener('click', async () => {
-          if (!roomData || roomData.guesserId === currentUser.uid) return;
-          const order = roomData.revealOrder || [];
-          const nextIdx = (roomData.revealIndex || 0) + 1;
-          if (nextIdx >= order.length) {
-            await patchRoom(currentRoomCode, {
-              status: 'round_summary',
-              roundResult: { success: false, artistId: null, guesserId: roomData.guesserId },
-              updatedAt: Date.now()
-            });
-          } else {
-            await patchRoom(currentRoomCode, { revealIndex: nextIdx, lastGuess: '', updatedAt: Date.now() });
-          }
-        });
-
-        // Summary: Next Round
-        $('btn-next-round').addEventListener('click', async () => {
-          if (!isHost() || !roomData) return;
-          if (roomData.currentRound >= roomData.totalRounds) {
-            await patchRoom(currentRoomCode, { status: 'game_over', updatedAt: Date.now() });
-          } else {
-            await startRound(roomData.currentRound + 1, roomData.totalRounds, roomData.playerOrder, roomData.players);
-          }
-        });
-
-        // Game Over: Play Again & Home
-        $('btn-play-again').addEventListener('click', async () => {
-          if (!isHost() || !roomData) return;
-          const resetPlayers = {};
-          Object.values(roomData.players).forEach(p => { resetPlayers[p.uid] = { ...p, score: 0 }; });
-          await patchRoom(currentRoomCode, {
-            status: 'lobby',
-            players: resetPlayers,
-            currentRound: 0,
-            revealOrder: [],
-            revealIndex: 0,
-            lastGuess: '',
-            roundResult: null,
-            countdownEndsAt: null,
-            updatedAt: Date.now()
-          });
-        });
-
-        $('btn-back-home').addEventListener('click', () => leaveRoomLocal());
-
-        // Resize canvas safely
-        window.addEventListener('resize', () => {
-          if (roomData?.status === 'drawing' && roomData.guesserId !== currentUser?.uid) {
-            resizeDrawCanvas();
-            redrawMainCanvas();
-          }
-          if (roomData?.status === 'reveal') {
-            renderRevealPhase();
-          }
-        });
-      }
-
-      // =========================================================================
-      // 12. SAFE INIT (Buttons ALWAYS work immediately; Firebase connects in bg)
-      // =========================================================================
-      async function initFirebaseInBackground() {
-        if (!firebaseConfig) {
-          $('connection-status-text').textContent = '本機同步模式（直線與圓形的腦洞對決）';
+      function sendToHost(msg) {
+        if (isHost) {
+          handleMessage(msg, null);
           return;
         }
-        try {
-          const [appMod, authMod, fsMod] = await Promise.all([
-            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
-            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
-            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
-          ]);
-          const app = appMod.initializeApp(firebaseConfig);
-          auth = authMod.getAuth(app);
-          db = fsMod.getFirestore(app);
-          fb = {
-            doc: fsMod.doc,
-            setDoc: fsMod.setDoc,
-            getDoc: fsMod.getDoc,
-            updateDoc: fsMod.updateDoc,
-            onSnapshot: fsMod.onSnapshot,
-            collection: fsMod.collection,
-            deleteDoc: fsMod.deleteDoc
-          };
+        if (hostConn && hostConn.open) {
+          hostConn.send(msg);
+        }
+        try { if (bc) bc.postMessage(msg); } catch (e) {}
+      }
 
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            const cred = await authMod.signInWithCustomToken(auth, __initial_auth_token);
-            currentUser = cred.user;
-          } else {
-            const cred = await authMod.signInAnonymously(auth);
-            currentUser = cred.user;
+      function createRoom() {
+        const name = $('input-nickname').value.trim();
+        if (!name) {
+          $('home-error').textContent = '請先輸入暱稱';
+          $('home-error').classList.remove('hidden');
+          return;
+        }
+        $('home-error').classList.add('hidden');
+        myName = name;
+        isHost = true;
+        roomCode = genRoomCode();
+        state = {
+          phase: 'lobby',
+          players: [{ id: myId, name: myName, score: 0 }],
+          settings: { rounds: 1, timer: 0 },
+          roundIndex: 0,
+          totalRounds: 1,
+          guesserId: null,
+          setterId: null,
+          word: '',
+          drawings: [],
+          revealIndex: 0,
+          viewIndex: 0,
+          lastGuess: '',
+          lastGuessSeq: 0,
+          winnerId: null,
+          timerLeft: 0,
+          urgentTriggered: false
+        };
+        initBroadcast(roomCode);
+        try {
+          peer = new Peer('pikto-hk-' + roomCode);
+          peer.on('open', () => setConnBadge('連線就緒', true));
+          peer.on('connection', (conn) => {
+            conn.on('data', (data) => handleMessage(data, conn));
+            conn.on('close', () => {
+              if (conn.playerId) {
+                delete clientConns[conn.playerId];
+              }
+            });
+          });
+          peer.on('error', () => setConnBadge('本機同步', false));
+        } catch (e) {
+          setConnBadge('本機同步', false);
+        }
+        render();
+      }
+
+      function joinRoom() {
+        const name = $('input-nickname').value.trim();
+        const code = $('input-room-code').value.trim().toUpperCase();
+        if (!name || !/^\d{4}$/.test(code)) {
+          $('home-error').textContent = '請輸入暱稱與 4 碼房號';
+          $('home-error').classList.remove('hidden');
+          return;
+        }
+        $('home-error').classList.add('hidden');
+        myName = name;
+        isHost = false;
+        roomCode = code;
+        initBroadcast(roomCode);
+        try {
+          peer = new Peer();
+          peer.on('open', () => {
+            hostConn = peer.connect('pikto-hk-' + roomCode);
+            hostConn.on('open', () => {
+              setConnBadge('已連線', true);
+              hostConn.send({ type: 'JOIN', id: myId, name: myName });
+            });
+            hostConn.on('data', (data) => handleMessage(data, null));
+            hostConn.on('error', () => setConnBadge('連線失敗', false));
+          });
+          peer.on('error', () => setConnBadge('本機同步', false));
+        } catch (e) {}
+        setTimeout(() => {
+          sendToHost({ type: 'JOIN', id: myId, name: myName });
+        }, 400);
+      }
+
+      function handleMessage(msg, conn) {
+        if (!msg) return;
+        if (msg.type === 'STATE' && !isHost) {
+          const prevSeq = state.lastGuessSeq;
+          state = msg.state;
+          if (state.lastGuessSeq > prevSeq && state.lastGuess && myId !== state.guesserId) {
+            showGuessToast(state.lastGuess);
           }
-          useCloud = true;
-          $('connection-status-text').textContent = '雲端連線已就緒';
-        } catch (err) {
-          console.warn('Cloud init failed, continuing in local mode:', err);
-          useCloud = false;
-          $('connection-status-text').textContent = '本機同步模式（直線與圓形的腦洞對決）';
+          render();
+          return;
+        }
+        if (!isHost) return;
+
+        if (msg.type === 'JOIN') {
+          if (conn) {
+            conn.playerId = msg.id;
+            clientConns[msg.id] = conn;
+          }
+          if (!state.players.find(p => p.id === msg.id) && state.players.length < 11) {
+            state.players.push({ id: msg.id, name: msg.name, score: 0 });
+          }
+          broadcastState();
+        } else if (msg.type === 'SUBMIT_WORD') {
+          if (state.phase !== 'prompt') return;
+          if (!isValidChineseWord(msg.word)) return;
+          state.word = msg.word.trim();
+          state.phase = 'draw';
+          state.drawings = state.players
+            .filter(p => p.id !== state.guesserId)
+            .map(p => ({ playerId: p.id, name: p.name, strokes: [], count: 0, submitted: false }));
+          state.urgentTriggered = false;
+          state.timerLeft = state.settings.timer > 0 ? state.settings.timer : 0;
+          startHostTimer();
+          broadcastState();
+        } else if (msg.type === 'SUBMIT_DRAWING') {
+          if (state.phase !== 'draw') return;
+          const d = state.drawings.find(x => x.playerId === msg.id);
+          if (d) {
+            d.strokes = msg.strokes || [];
+            d.count = d.strokes.length;
+            d.submitted = true;
+          }
+          const remaining = state.drawings.filter(x => !x.submitted).length;
+          if (remaining === 1 && !state.urgentTriggered) {
+            state.urgentTriggered = true;
+            state.timerLeft = Math.min(state.timerLeft > 0 ? state.timerLeft : 10, 10);
+            startHostTimer();
+          }
+          if (remaining === 0) {
+            stopHostTimer();
+            enterRevealPhase();
+          } else {
+            broadcastState();
+          }
+        } else if (msg.type === 'GUESS') {
+          if (state.phase !== 'reveal') return;
+          state.lastGuess = msg.text;
+          state.lastGuessSeq += 1;
+          if (myId !== state.guesserId) showGuessToast(state.lastGuess);
+          broadcastState();
+        } else if (msg.type === 'JUDGE') {
+          if (state.phase !== 'reveal') return;
+          if (msg.correct) {
+            const cur = state.drawings[state.revealIndex];
+            const drawer = state.players.find(p => p.id === cur.playerId);
+            const guesser = state.players.find(p => p.id === state.guesserId);
+            if (drawer) drawer.score += 2;
+            if (guesser) guesser.score += 1;
+            state.winnerId = cur.playerId;
+            state.phase = 'summary';
+          } else {
+            if (state.revealIndex + 1 < state.drawings.length) {
+              state.revealIndex += 1;
+              state.viewIndex = state.revealIndex;
+              state.lastGuess = '';
+            } else {
+              state.winnerId = null;
+              state.phase = 'summary';
+            }
+          }
+          broadcastState();
+        } else if (msg.type === 'VIEW_INDEX') {
+          if (msg.index >= 0 && msg.index <= state.revealIndex) {
+            state.viewIndex = msg.index;
+            broadcastState();
+          }
         }
       }
 
-      function init() {
-        renderColorPicker();
-        bindEvents();
+      function startHostTimer() {
+        stopHostTimer();
+        if (state.timerLeft <= 0) return;
+        timerInterval = setInterval(() => {
+          state.timerLeft -= 1;
+          if (state.timerLeft <= 0) {
+            stopHostTimer();
+            state.drawings.forEach(d => { d.submitted = true; });
+            enterRevealPhase();
+          } else {
+            broadcastState();
+          }
+        }, 1000);
+      }
 
+      function stopHostTimer() {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+      }
+
+      function enterRevealPhase() {
+        state.drawings.sort((a, b) => a.count - b.count);
+        state.revealIndex = 0;
+        state.viewIndex = 0;
+        state.lastGuess = '';
+        state.phase = 'reveal';
+        broadcastState();
+      }
+
+      function startNextRound() {
+        const n = state.players.length;
+        state.totalRounds = n * state.settings.rounds;
+        if (state.roundIndex >= state.totalRounds) {
+          state.phase = 'final';
+          broadcastState();
+          return;
+        }
+        const gIdx = state.roundIndex % n;
+        const sIdx = (gIdx + 1) % n;
+        state.guesserId = state.players[gIdx].id;
+        state.setterId = state.players[sIdx].id;
+        state.word = '';
+        state.drawings = [];
+        state.lastGuess = '';
+        state.winnerId = null;
+        state.phase = 'prompt';
+        myStrokes = [];
+        mySubmitted = false;
+        broadcastState();
+      }
+
+      function showGuessToast(text) {
+        const t = $('guess-toast');
+        $('guess-toast-text').textContent = text;
+        t.classList.remove('hidden');
+        setTimeout(() => t.classList.add('hidden'), 3500);
+      }
+
+      function renderQR() {
+        const el = $('qrcode');
+        el.innerHTML = '';
+        const url = location.href.split('?')[0] + '?room=' + roomCode;
         try {
-          const params = new URLSearchParams(window.location.search);
-          const urlRoom = params.get('room');
-          if (urlRoom) $('input-room-code').value = urlRoom.toUpperCase().slice(0, 4);
-        } catch {}
-
-        showView('view-home');
-        initFirebaseInBackground();
+          new QRCode(el, { text: url, width: 140, height: 140 });
+        } catch (e) {}
       }
 
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-      } else {
-        init();
+      function drawStrokesToCanvas(canvas, strokes, preview) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+
+        const all = preview ? strokes.concat([preview]) : strokes;
+        all.forEach(s => {
+          ctx.beginPath();
+          if (s.t === 'l') {
+            ctx.moveTo(s.x1, s.y1);
+            ctx.lineTo(s.x2, s.y2);
+          } else if (s.t === 'c') {
+            const r = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
+            ctx.arc(s.x1, s.y1, r, 0, Math.PI * 2);
+          }
+          ctx.stroke();
+        });
       }
+
+      function render() {
+        if (state.phase === 'home') {
+          showView('view-home');
+          return;
+        }
+        if (state.phase === 'lobby') {
+          showView('view-lobby');
+          $('lobby-room-code').textContent = roomCode;
+          $('lobby-player-count').textContent = state.players.length;
+          $('lobby-players').innerHTML = state.players.map((p, i) =>
+            `<li class="flex justify-between items-center bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5">
+              <span class="font-bold">${p.name} ${i === 0 ? '👑' : ''}</span>
+              <span class="text-xs font-bold text-slate-500">${p.score} 分</span>
+            </li>`
+          ).join('');
+          $('host-settings-panel').classList.toggle('hidden', !isHost);
+          $('guest-wait-lobby').classList.toggle('hidden', isHost);
+          if (!$('qrcode').children.length) renderQR();
+          return;
+        }
+        if (state.phase === 'prompt') {
+          showView('view-prompt');
+          myStrokes = [];
+          mySubmitted = false;
+          const guesser = state.players.find(p => p.id === state.guesserId);
+          const setter = state.players.find(p => p.id === state.setterId);
+          $('prompt-round-num').textContent = state.roundIndex + 1;
+          $('prompt-guesser-name').textContent = guesser ? guesser.name : '';
+          $('prompt-setter-name').textContent = setter ? setter.name : '';
+          const amSetter = myId === state.setterId;
+          $('setter-prompt-box').classList.toggle('hidden', !amSetter);
+          $('non-setter-prompt-wait').classList.toggle('hidden', amSetter);
+          return;
+        }
+        if (state.phase === 'draw') {
+          showView('view-draw');
+          const amGuesser = myId === state.guesserId;
+          const amSetter = myId === state.setterId;
+          $('draw-timer').textContent = state.timerLeft > 0 ? state.timerLeft + 's' : '∞';
+          $('draw-guesser-wait').classList.toggle('hidden', !amGuesser);
+          $('draw-canvas-area').classList.toggle('hidden', amGuesser);
+          const done = state.drawings.filter(d => d.submitted).length;
+          const total = state.drawings.length;
+          $('wait-done-count').textContent = done;
+          $('wait-total-drawers').textContent = total;
+          $('draw-done-count').textContent = done;
+          $('draw-total-drawers').textContent = total;
+          if (!amGuesser) {
+            $('draw-role-badge').textContent = amSetter ? '你出的題（你也要畫）' : '請用直線與圓形畫出題目';
+            $('draw-word-display').textContent = state.word;
+            $('stroke-count').textContent = myStrokes.length;
+            $('draw-submitted-banner').classList.toggle('hidden', !mySubmitted);
+            $('btn-submit-drawing').disabled = mySubmitted;
+            drawStrokesToCanvas($('draw-canvas'), myStrokes, null);
+          } else {
+            $('draw-role-badge').textContent = '估題者等待中';
+            $('draw-word-display').textContent = '？？？';
+          }
+          return;
+        }
+        if (state.phase === 'reveal') {
+          showView('view-reveal');
+          const idx = Math.min(state.viewIndex, state.revealIndex);
+          const d = state.drawings[idx] || { name: '---', strokes: [], count: 0 };
+          $('reveal-progress').textContent = (state.revealIndex + 1) + ' / ' + state.drawings.length;
+          $('reveal-drawer-name').textContent = d.name;
+          $('reveal-stroke-count').textContent = d.count;
+          drawStrokesToCanvas($('reveal-canvas'), d.strokes, null);
+
+          const isCurrent = idx === state.revealIndex;
+          const pill = $('reveal-status-pill');
+          pill.textContent = isCurrent ? '目前猜題中' : '已猜錯（回看）';
+          pill.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full ' +
+            (isCurrent ? 'bg-amber-200 text-slate-900' : 'bg-rose-200 text-rose-900');
+
+          const showReview = state.revealIndex >= 1;
+          $('reveal-review-bar').classList.toggle('hidden', !showReview);
+          if (showReview) {
+            $('btn-prev-drawing').disabled = idx <= 0;
+            $('btn-next-drawing').disabled = idx >= state.revealIndex;
+            $('reveal-thumbs').innerHTML = state.drawings.slice(0, state.revealIndex + 1).map((item, i) =>
+              `<button type="button" data-idx="${i}" class="thumb-btn flex-shrink-0 px-3 py-1.5 rounded-lg border-2 text-xs font-bold ${i === idx ? 'border-slate-900 bg-amber-300' : 'border-slate-300 bg-white'}">
+                #${i + 1} ${i < state.revealIndex ? '✗' : '●'}
+              </button>`
+            ).join('');
+            document.querySelectorAll('.thumb-btn').forEach(btn => {
+              btn.addEventListener('click', () => {
+                const target = Number(btn.getAttribute('data-idx'));
+                if (isHost) {
+                  state.viewIndex = target;
+                  broadcastState();
+                } else {
+                  state.viewIndex = target;
+                  render();
+                }
+              });
+            });
+          }
+
+          $('latest-guess-box').classList.toggle('hidden', !state.lastGuess);
+          $('latest-guess-text').textContent = state.lastGuess || '';
+
+          const amGuesser = myId === state.guesserId;
+          const canJudge = isHost || myId === state.setterId;
+          $('guesser-input-panel').classList.toggle('hidden', !amGuesser);
+          $('judge-panel').classList.toggle('hidden', !canJudge);
+          return;
+        }
+        if (state.phase === 'summary') {
+          showView('view-summary');
+          $('summary-word').textContent = state.word;
+          $('summary-result-title').textContent = state.winnerId ? '猜對了！' : '無人猜中';
+          $('summary-gallery').innerHTML = state.drawings.map(d =>
+            `<div class="bg-white border-2 ${d.playerId === state.winnerId ? 'border-emerald-500' : 'border-slate-900'} rounded-xl p-2 space-y-1">
+              <canvas data-gal="${d.playerId}" width="300" height="300" class="w-full aspect-square bg-white border border-slate-200 rounded-lg"></canvas>
+              <div class="flex justify-between text-[11px] font-bold">
+                <span>${d.name}</span><span>${d.count} 筆</span>
+              </div>
+            </div>`
+          ).join('');
+          state.drawings.forEach(d => {
+            const c = document.querySelector(`canvas[data-gal="${d.playerId}"]`);
+            if (c) drawStrokesToCanvas(c, d.strokes.map(s => ({ t: s.t, x1: s.x1/2, y1: s.y1/2, x2: s.x2/2, y2: s.y2/2 })), null);
+          });
+          $('btn-next-round').classList.toggle('hidden', !isHost);
+          $('summary-wait-host').classList.toggle('hidden', isHost);
+          return;
+        }
+        if (state.phase === 'final') {
+          showView('view-final');
+          const sorted = [...state.players].sort((a, b) => b.score - a.score);
+          $('final-leaderboard').innerHTML = sorted.map((p, i) =>
+            `<div class="flex items-center justify-between bg-white border-2 border-slate-900 rounded-xl px-4 py-3">
+              <div class="font-black">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '#' + (i+1)} ${p.name}</div>
+              <div class="text-lg font-black text-emerald-600">${p.score} 分</div>
+            </div>`
+          ).join('');
+          $('btn-back-lobby').classList.toggle('hidden', !isHost);
+        }
+      }
+
+      // CANVAS EVENTS
+      const canvas = $('draw-canvas');
+      function getCanvasPt(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) * (canvas.width / rect.width),
+          y: (clientY - rect.top) * (canvas.height / rect.height)
+        };
+      }
+      function onDown(e) {
+        if (mySubmitted || state.phase !== 'draw') return;
+        e.preventDefault();
+        isDrawing = true;
+        startPt = getCanvasPt(e);
+      }
+      function onMove(e) {
+        if (!isDrawing || mySubmitted) return;
+        e.preventDefault();
+        const pt = getCanvasPt(e);
+        drawStrokesToCanvas(canvas, myStrokes, { t: currentTool === 'line' ? 'l' : 'c', x1: startPt.x, y1: startPt.y, x2: pt.x, y2: pt.y });
+      }
+      function onUp(e) {
+        if (!isDrawing || mySubmitted) return;
+        e.preventDefault();
+        isDrawing = false;
+        const pt = e.changedTouches ? getCanvasPt({ touches: e.changedTouches }) : getCanvasPt(e);
+        if (Math.hypot(pt.x - startPt.x, pt.y - startPt.y) > 4) {
+          myStrokes.push({ t: currentTool === 'line' ? 'l' : 'c', x1: startPt.x, y1: startPt.y, x2: pt.x, y2: pt.y });
+          $('stroke-count').textContent = myStrokes.length;
+        }
+        drawStrokesToCanvas(canvas, myStrokes, null);
+      }
+      canvas.addEventListener('pointerdown', onDown);
+      canvas.addEventListener('pointermove', onMove);
+      canvas.addEventListener('pointerup', onUp);
+      canvas.addEventListener('pointercancel', onUp);
+
+      // BUTTON BINDINGS
+      $('btn-create-room').addEventListener('click', createRoom);
+      $('btn-join-room').addEventListener('click', joinRoom);
+
+      $('btn-start-game').addEventListener('click', () => {
+        if (!isHost) return;
+        if (state.players.length < 3) {
+          $('lobby-error').textContent = '至少需要 3 位玩家才能開始遊戲';
+          $('lobby-error').classList.remove('hidden');
+          return;
+        }
+        $('lobby-error').classList.add('hidden');
+        state.settings.rounds = Number($('setting-rounds').value);
+        state.settings.timer = Number($('setting-timer').value);
+        state.roundIndex = 0;
+        startNextRound();
+      });
+
+      $('input-custom-word').addEventListener('input', (e) => {
+        const val = e.target.value.trim();
+        const ok = isValidChineseWord(val);
+        $('btn-submit-word').disabled = !ok;
+        $('word-validation-msg').textContent = ok
+          ? `符合規定：${val.length} / 10 個中文字`
+          : `請輸入 1 至 10 個中文字（目前：${val.length} 字）`;
+        $('word-validation-msg').className = 'text-xs font-bold ' + (ok ? 'text-emerald-600' : 'text-rose-600');
+      });
+
+      $('btn-submit-word').addEventListener('click', () => {
+        const val = $('input-custom-word').value.trim();
+        if (!isValidChineseWord(val)) return;
+        sendToHost({ type: 'SUBMIT_WORD', word: val });
+      });
+
+      $('tool-line').addEventListener('click', () => {
+        currentTool = 'line';
+        $('tool-line').className = 'py-2.5 rounded-xl border-2 border-slate-900 bg-slate-900 text-white';
+        $('tool-circle').className = 'py-2.5 rounded-xl border-2 border-slate-900 bg-white text-slate-900';
+      });
+      $('tool-circle').addEventListener('click', () => {
+        currentTool = 'circle';
+        $('tool-circle').className = 'py-2.5 rounded-xl border-2 border-slate-900 bg-slate-900 text-white';
+        $('tool-line').className = 'py-2.5 rounded-xl border-2 border-slate-900 bg-white text-slate-900';
+      });
+      $('btn-undo').addEventListener('click', () => {
+        if (mySubmitted) return;
+        myStrokes.pop();
+        $('stroke-count').textContent = myStrokes.length;
+        drawStrokesToCanvas(canvas, myStrokes, null);
+      });
+      $('btn-clear').addEventListener('click', () => {
+        if (mySubmitted) return;
+        myStrokes = [];
+        $('stroke-count').textContent = 0;
+        drawStrokesToCanvas(canvas, myStrokes, null);
+      });
+      $('btn-submit-drawing').addEventListener('click', () => {
+        if (mySubmitted) return;
+        mySubmitted = true;
+        sendToHost({ type: 'SUBMIT_DRAWING', id: myId, strokes: myStrokes });
+        render();
+      });
+
+      $('btn-prev-drawing').addEventListener('click', () => {
+        if (state.viewIndex > 0) {
+          state.viewIndex -= 1;
+          render();
+        }
+      });
+      $('btn-next-drawing').addEventListener('click', () => {
+        if (state.viewIndex < state.revealIndex) {
+          state.viewIndex += 1;
+          render();
+        }
+      });
+
+      $('btn-submit-guess').addEventListener('click', () => {
+        const text = $('input-guess').value.trim();
+        if (!text) return;
+        $('input-guess').value = '';
+        sendToHost({ type: 'GUESS', text });
+      });
+
+      $('btn-judge-correct').addEventListener('click', () => sendToHost({ type: 'JUDGE', correct: true }));
+      $('btn-judge-wrong').addEventListener('click', () => sendToHost({ type: 'JUDGE', correct: false }));
+
+      $('btn-next-round').addEventListener('click', () => {
+        if (!isHost) return;
+        state.roundIndex += 1;
+        startNextRound();
+      });
+      $('btn-back-lobby').addEventListener('click', () => {
+        if (!isHost) return;
+        state.players.forEach(p => p.score = 0);
+        state.phase = 'lobby';
+        broadcastState();
+      });
+
+      // Auto-fill room code from URL query (?room=1234)
+      const params = new URLSearchParams(location.search);
+      const qRoom = params.get('room');
+      if (qRoom && /^\d{4}$/.test(qRoom)) {
+        $('input-room-code').value = qRoom;
+      }
+
+      render();
     })();
   </script>
 </body>
