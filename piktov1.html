@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>極簡畫家 Pikto</title>
+  <title>極簡畫家 Pikto (定案版 v3)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -12,52 +12,73 @@
     html, body {
       margin: 0; padding: 0;
       width: 100%; min-height: 100vh;
-      background: #f8fafc; color: #0f172a;
+      color: #1e293b;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Microsoft JhengHei", sans-serif;
+      background-color: #f4f7fb;
+      background-image: radial-gradient(#cbd5e1 1.35px, transparent 1.35px);
+      background-size: 20px 20px;
       overflow-x: hidden;
     }
     .hidden { display: none !important; pointer-events: none !important; }
+
+    .neo-card {
+      background: #ffffff;
+      border: 3.5px solid #1e293b;
+      border-radius: 26px;
+      box-shadow: 6px 7px 0 #1e293b;
+    }
+    .neo-btn {
+      border: 3.5px solid #1e293b;
+      border-radius: 22px;
+      box-shadow: 5px 6px 0 #1e293b;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .neo-btn:active {
+      transform: translate(3px, 4px);
+      box-shadow: 2px 2px 0 #1e293b;
+    }
+    .neo-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: 5px 6px 0 #64748b;
+    }
+
     input, textarea, select {
       background-color: #1e293b !important;
       color: #ffffff !important;
-      border: 2px solid #334155;
-      border-radius: 0.75rem;
+      border: 3px solid #1e293b;
+      border-radius: 18px;
       outline: none;
     }
     input::placeholder, textarea::placeholder {
       color: #94a3b8 !important;
     }
-    input:focus, textarea:focus, select:focus {
-      border-color: #0f172a;
+
+    .color-swatch {
+      width: 40px;
+      height: 40px;
+      border-radius: 9999px;
+      border: 3px solid #1e293b;
+      cursor: pointer;
+      transition: transform 0.1s ease;
     }
-    .btn-ink {
-      border: 2px solid #0f172a;
-      box-shadow: 3px 3px 0 #1e293b;
-      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    .color-swatch.selected {
+      box-shadow: 0 0 0 3px #ffffff, 0 0 0 6px #1e293b;
+      transform: scale(1.06);
     }
-    .btn-ink:active {
-      transform: translate(2px, 2px);
-      box-shadow: 1px 1px 0 #1e293b;
-    }
-    .btn-ink:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-      transform: none;
-      box-shadow: 3px 3px 0 #64748b;
-    }
+
     canvas.draw-pad {
       touch-action: none;
       background: #ffffff;
-      border: 3px solid #0f172a;
-      border-radius: 1rem;
+      border: 3.5px solid #1e293b;
+      border-radius: 22px;
+      box-shadow: 5px 6px 0 #1e293b;
       width: 100%;
       aspect-ratio: 1 / 1;
       display: block;
     }
-    .shadow-wrap {
-      padding-right: 3px;
-      padding-bottom: 3px;
-    }
+
     #guess-toast {
       position: fixed;
       top: 16px;
@@ -70,157 +91,205 @@
   </style>
 </head>
 <body>
-  <div id="guess-toast" class="hidden bg-amber-300 border-2 border-slate-900 rounded-2xl px-4 py-3 shadow-xl text-center">
-    <div class="text-xs font-bold text-slate-800">估題者剛送出答案</div>
+  <!-- 估題者猜答即時彈出（所有畫家可見） -->
+  <div id="guess-toast" class="hidden neo-card bg-amber-300 px-4 py-3 text-center">
+    <div class="text-xs font-black text-slate-800">估題者剛送出答案</div>
     <div id="guess-toast-text" class="text-xl font-black text-slate-900 mt-0.5 break-words"></div>
   </div>
 
-  <div id="app" class="w-full max-w-md mx-auto min-w-0 px-4 py-5 overflow-x-hidden">
-    <!-- HEADER -->
-    <header class="flex items-center justify-between mb-4">
-      <div>
-        <h1 class="text-2xl font-black tracking-tight text-slate-900">極簡畫家 Pikto</h1>
-        <p class="text-xs text-slate-500">3–11 人手機連線・定案版 v2</p>
+  <div id="app" class="w-full max-w-md mx-auto min-w-0 px-4 py-4 space-y-4 overflow-x-hidden">
+    <!-- TOP BAR -->
+    <header class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-11 h-11 rounded-2xl bg-[#ff6b6b] border-[3px] border-slate-800 shadow-[3px_3px_0_#1e293b] flex items-center justify-center text-white font-black text-xl flex-shrink-0">
+          P
+        </div>
+        <div class="min-w-0">
+          <div class="text-xl font-black leading-tight text-slate-900 truncate">
+            極簡畫家 <span class="text-[#ff6b6b]">Pikto</span>
+          </div>
+          <div id="conn-subtitle" class="text-xs font-bold text-slate-500 truncate">
+            連線準備中（直線與圓形的腦洞對決）
+          </div>
+        </div>
       </div>
-      <div id="conn-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700">未連線</div>
+      <div id="conn-badge" class="text-[11px] font-black px-2.5 py-1 rounded-full border-2 border-slate-800 bg-white text-slate-800 flex-shrink-0">
+        未連線
+      </div>
     </header>
 
     <!-- HOME VIEW -->
     <section id="view-home" class="space-y-4 min-w-0">
-      <div class="bg-white border-2 border-slate-900 rounded-2xl p-4 space-y-3 min-w-0 overflow-hidden">
-        <label class="block text-sm font-bold text-slate-800">你的暱稱</label>
-        <input id="input-nickname" type="text" maxlength="10" placeholder="輸入暱稱（最多10字）" class="w-full px-3 py-2.5 text-base min-w-0" />
-        <div class="shadow-wrap">
-          <button id="btn-create-room" type="button" class="btn-ink w-full py-3 rounded-xl bg-emerald-400 text-slate-950 font-black text-base">
-            建立新房間（當房主）
-          </button>
+      <!-- Hero Card -->
+      <div class="neo-card p-5 text-center space-y-3">
+        <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-sky-100 border-2 border-slate-800 text-xs font-black text-slate-800">
+          <span>🎨</span> 3–11 人派對連線
+        </div>
+
+        <!-- Minimalist Line & Circle Emblem -->
+        <div class="flex justify-center py-1">
+          <svg width="132" height="72" viewBox="0 0 132 72" fill="none" aria-hidden="true">
+            <circle cx="48" cy="36" r="24" fill="#fef08a" stroke="#1e293b" stroke-width="4.5" />
+            <circle cx="92" cy="43" r="16" stroke="#2dd4bf" stroke-width="5" />
+            <line x1="25" y1="53" x2="103" y2="15" stroke="#ff6b6b" stroke-width="5.5" stroke-linecap="round" />
+            <line x1="72" y1="59" x2="115" y2="59" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round" />
+          </svg>
+        </div>
+
+        <div class="space-y-1">
+          <h2 class="text-2xl font-black text-slate-900">用最少筆畫贏得猜題！</h2>
+          <p class="text-xs font-bold text-slate-500 leading-relaxed">
+            只能畫 <span class="text-slate-900">直線</span> 與 <span class="text-slate-900">圓形</span>，每畫一筆算 1 筆。<br />
+            筆畫越少的畫家越早揭曉，猜對即得 <span class="text-[#ff6b6b]">+2 分</span>！
+          </p>
         </div>
       </div>
 
-      <div class="bg-white border-2 border-slate-900 rounded-2xl p-4 space-y-3 min-w-0 overflow-hidden">
-        <label class="block text-sm font-bold text-slate-800">加入現有房間</label>
-        <input id="input-room-code" type="text" maxlength="4" placeholder="輸入 4 碼房號" class="w-full px-3 py-2.5 text-base uppercase tracking-widest text-center min-w-0 box-border" />
-        <div class="shadow-wrap">
-          <button id="btn-join-room" type="button" class="btn-ink w-full py-3 rounded-xl bg-sky-400 text-slate-950 font-black text-base box-border">
+      <!-- Nickname & Avatar Color Card -->
+      <div class="neo-card p-5 space-y-4 min-w-0">
+        <div class="space-y-2">
+          <label for="input-nickname" class="block text-sm font-black text-slate-800">你的暱稱</label>
+          <input id="input-nickname" type="text" maxlength="10" placeholder="輸入好記的暱稱（例：小畫家）" class="w-full px-4 py-3.5 text-base font-bold min-w-0" />
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-sm font-black text-slate-800">選擇代表色</div>
+          <div id="color-picker" class="flex flex-wrap gap-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Create Room CTA -->
+      <div class="pr-1.5 pb-1.5">
+        <button id="btn-create-room" type="button" class="neo-btn w-full py-4 bg-[#ff6b6b] text-white font-black text-lg tracking-wide">
+          建立新房間（當房主）
+        </button>
+      </div>
+
+      <!-- Join Room Card -->
+      <div class="neo-card p-4 space-y-2.5 min-w-0">
+        <label for="input-room-code" class="block text-sm font-black text-slate-800">或輸入 4 碼房號加入</label>
+        <div class="flex items-stretch gap-2.5 min-w-0">
+          <input id="input-room-code" type="text" maxlength="4" placeholder="例如：1234" class="flex-1 min-w-0 px-3 py-3 text-base font-black tracking-[0.2em] text-center uppercase" />
+          <button id="btn-join-room" type="button" class="neo-btn px-6 bg-[#20c997] text-white font-black text-base flex-shrink-0">
             加入
           </button>
         </div>
       </div>
 
-      <p id="home-error" class="hidden text-sm font-bold text-rose-600 text-center"></p>
+      <p id="home-error" class="hidden text-sm font-black text-rose-600 text-center"></p>
     </section>
 
     <!-- LOBBY VIEW -->
     <section id="view-lobby" class="hidden space-y-4 min-w-0">
-      <div class="bg-white border-2 border-slate-900 rounded-2xl p-4 text-center space-y-2">
-        <div class="text-xs font-bold text-slate-500">房號（可掃 QR Code 加入）</div>
-        <div id="lobby-room-code" class="text-4xl font-black tracking-[0.2em] text-slate-900">----</div>
+      <div class="neo-card p-5 text-center space-y-2">
+        <div class="text-xs font-black text-slate-500">房號（可掃 QR Code 加入）</div>
+        <div id="lobby-room-code" class="text-4xl font-black tracking-[0.22em] text-slate-900">----</div>
         <div id="qrcode" class="flex justify-center pt-2"></div>
-        <div class="text-[11px] text-slate-500 pt-1">支援 3–11 人遊玩（目前 <span id="lobby-player-count">0</span> 人）</div>
+        <div class="text-xs font-bold text-slate-500 pt-1">支援 3–11 人遊玩（目前 <span id="lobby-player-count">0</span> 人）</div>
       </div>
 
-      <div class="bg-white border-2 border-slate-900 rounded-2xl p-4 space-y-2">
+      <div class="neo-card p-4 space-y-2.5">
         <div class="text-sm font-black text-slate-900">玩家名單</div>
-        <ul id="lobby-players" class="space-y-1.5 text-sm"></ul>
+        <ul id="lobby-players" class="space-y-2 text-sm"></ul>
       </div>
 
       <!-- HOST SETTINGS (NO DIFFICULTY, NO WORD BANK) -->
-      <div id="host-settings-panel" class="hidden bg-white border-2 border-slate-900 rounded-2xl p-4 space-y-3">
-        <div class="text-sm font-black text-slate-900">房主遊戲設定 (定案版 v2)</div>
+      <div id="host-settings-panel" class="hidden neo-card p-4 space-y-3">
+        <div class="text-sm font-black text-slate-900">房主遊戲設定</div>
         <div>
-          <label for="setting-rounds" class="block text-xs font-bold text-slate-700 mb-1">輪替次數</label>
-          <select id="setting-rounds" class="w-full px-3 py-2 text-sm">
+          <label for="setting-rounds" class="block text-xs font-black text-slate-700 mb-1">輪替次數</label>
+          <select id="setting-rounds" class="w-full px-3.5 py-2.5 text-sm font-bold">
             <option value="1">1 輪（每人當 1 次估題者）</option>
             <option value="2">2 輪（適合 3–4 人）</option>
           </select>
         </div>
         <div>
-          <label for="setting-timer" class="block text-xs font-bold text-slate-700 mb-1">繪畫限時</label>
-          <select id="setting-timer" class="w-full px-3 py-2 text-sm">
+          <label for="setting-timer" class="block text-xs font-black text-slate-700 mb-1">繪畫限時</label>
+          <select id="setting-timer" class="w-full px-3.5 py-2.5 text-sm font-bold">
             <option value="0">不限時</option>
             <option value="60">60 秒</option>
             <option value="90">90 秒</option>
           </select>
         </div>
-        <div class="shadow-wrap pt-1">
-          <button id="btn-start-game" type="button" class="btn-ink w-full py-3 rounded-xl bg-emerald-400 text-slate-950 font-black text-base">
+        <div class="pr-1.5 pb-1.5 pt-1">
+          <button id="btn-start-game" type="button" class="neo-btn w-full py-3.5 bg-[#20c997] text-white font-black text-base">
             開始遊戲
           </button>
         </div>
-        <p id="lobby-error" class="hidden text-xs font-bold text-rose-600 text-center"></p>
+        <p id="lobby-error" class="hidden text-xs font-black text-rose-600 text-center"></p>
       </div>
 
-      <div id="guest-wait-lobby" class="hidden text-center text-sm font-bold text-slate-600 py-2">
+      <div id="guest-wait-lobby" class="hidden neo-card p-4 text-center text-sm font-black text-slate-700">
         等待房主開始遊戲…
       </div>
     </section>
 
     <!-- PROMPT SETTING VIEW -->
     <section id="view-prompt" class="hidden space-y-4">
-      <div class="bg-white border-2 border-slate-900 rounded-2xl p-4 space-y-2 text-center">
-        <div class="text-xs font-bold text-slate-500">第 <span id="prompt-round-num">1</span> 回合・出題階段</div>
-        <div class="text-sm font-bold text-slate-700">估題者：<span id="prompt-guesser-name" class="text-sky-600"></span></div>
-        <div class="text-sm font-bold text-slate-700">出題者：<span id="prompt-setter-name" class="text-amber-600"></span></div>
+      <div class="neo-card p-4 text-center space-y-1.5">
+        <div class="text-xs font-black text-slate-500">第 <span id="prompt-round-num">1</span> 回合・出題階段</div>
+        <div class="text-sm font-black text-slate-800">估題者：<span id="prompt-guesser-name" class="text-sky-600"></span></div>
+        <div class="text-sm font-black text-slate-800">出題者：<span id="prompt-setter-name" class="text-[#ff6b6b]"></span></div>
       </div>
 
-      <div id="setter-prompt-box" class="hidden bg-white border-2 border-slate-900 rounded-2xl p-4 space-y-3">
-        <label class="block text-sm font-black text-slate-900">請輸入本回合題目（1 至 10 個中文字）</label>
-        <input id="input-custom-word" type="text" maxlength="10" placeholder="例如：長頸鹿、香港電車" class="w-full px-3 py-2.5 text-base" />
+      <div id="setter-prompt-box" class="hidden neo-card p-4 space-y-3">
+        <label for="input-custom-word" class="block text-sm font-black text-slate-900">請輸入本回合題目（1 至 10 個中文字）</label>
+        <input id="input-custom-word" type="text" maxlength="10" placeholder="例如：長頸鹿、香港電車" class="w-full px-4 py-3 text-base font-bold" />
         <div id="word-validation-msg" class="text-xs font-bold text-slate-500">目前字數：0 / 10（僅限中文字）</div>
-        <div class="shadow-wrap">
-          <button id="btn-submit-word" type="button" class="btn-ink w-full py-3 rounded-xl bg-amber-400 text-slate-950 font-black text-base" disabled>
+        <div class="pr-1.5 pb-1.5">
+          <button id="btn-submit-word" type="button" class="neo-btn w-full py-3.5 bg-amber-400 text-slate-950 font-black text-base" disabled>
             確定出題並開始作畫
           </button>
         </div>
       </div>
 
-      <div id="non-setter-prompt-wait" class="hidden bg-white border-2 border-slate-900 rounded-2xl p-6 text-center space-y-2">
+      <div id="non-setter-prompt-wait" class="hidden neo-card p-6 text-center space-y-2">
         <div class="text-lg font-black text-slate-900">等待出題者輸入題目…</div>
-        <div class="text-xs text-slate-500">出題完成後，畫家將同步開始作畫</div>
+        <div class="text-xs font-bold text-slate-500">出題完成後，畫家將同步開始作畫</div>
       </div>
     </section>
 
     <!-- DRAWING VIEW -->
     <section id="view-draw" class="hidden space-y-3">
-      <div class="bg-white border-2 border-slate-900 rounded-2xl p-3 flex items-center justify-between gap-2">
+      <div class="neo-card p-3.5 flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div id="draw-role-badge" class="text-[11px] font-bold text-amber-600"></div>
-          <div id="draw-word-display" class="text-lg font-black text-slate-900 truncate">題目</div>
+          <div id="draw-role-badge" class="text-[11px] font-black text-[#ff6b6b]"></div>
+          <div id="draw-word-display" class="text-xl font-black text-slate-900 truncate">題目</div>
         </div>
         <div class="text-right flex-shrink-0">
-          <div class="text-[11px] font-bold text-slate-500">剩餘時間</div>
-          <div id="draw-timer" class="text-xl font-black text-rose-600">--</div>
+          <div class="text-[11px] font-black text-slate-500">剩餘時間</div>
+          <div id="draw-timer" class="text-2xl font-black text-rose-600">--</div>
         </div>
       </div>
 
-      <div id="draw-guesser-wait" class="hidden bg-white border-2 border-slate-900 rounded-2xl p-6 text-center space-y-2">
+      <div id="draw-guesser-wait" class="hidden neo-card p-6 text-center space-y-2">
         <div class="text-xl font-black text-slate-900">你是本回合的估題者</div>
-        <div class="text-sm text-slate-600">請稍候，畫家們正在努力作畫中…</div>
-        <div class="text-xs font-bold text-slate-500 pt-2">已完成：<span id="wait-done-count">0</span> / <span id="wait-total-drawers">0</span></div>
+        <div class="text-sm font-bold text-slate-600">請稍候，畫家們正在努力作畫中…</div>
+        <div class="text-xs font-black text-slate-500 pt-2">已完成：<span id="wait-done-count">0</span> / <span id="wait-total-drawers">0</span></div>
       </div>
 
       <div id="draw-canvas-area" class="hidden space-y-3">
         <canvas id="draw-canvas" width="600" height="600" class="draw-pad"></canvas>
 
         <div class="grid grid-cols-4 gap-2 text-xs font-black">
-          <button id="tool-line" type="button" class="py-2.5 rounded-xl border-2 border-slate-900 bg-slate-900 text-white">直線</button>
-          <button id="tool-circle" type="button" class="py-2.5 rounded-xl border-2 border-slate-900 bg-white text-slate-900">圓形</button>
-          <button id="btn-undo" type="button" class="py-2.5 rounded-xl border-2 border-slate-900 bg-white text-slate-900">復原</button>
-          <button id="btn-clear" type="button" class="py-2.5 rounded-xl border-2 border-slate-900 bg-rose-100 text-rose-700">清除</button>
+          <button id="tool-line" type="button" class="neo-btn py-2.5 bg-slate-900 text-white">直線</button>
+          <button id="tool-circle" type="button" class="neo-btn py-2.5 bg-white text-slate-900">圓形</button>
+          <button id="btn-undo" type="button" class="neo-btn py-2.5 bg-white text-slate-900">復原</button>
+          <button id="btn-clear" type="button" class="neo-btn py-2.5 bg-rose-100 text-rose-700">清除</button>
         </div>
 
-        <div class="flex items-center justify-between text-xs font-bold text-slate-600 px-1">
-          <span>黑色畫筆・僅限直線與圓形</span>
-          <span>筆畫數：<span id="stroke-count" class="text-slate-900 font-black">0</span></span>
+        <div class="flex items-center justify-between text-xs font-black text-slate-700 px-1">
+          <span>統一黑色畫筆・僅限直線與圓形</span>
+          <span>筆畫數：<span id="stroke-count" class="text-slate-900">0</span></span>
         </div>
 
-        <div class="shadow-wrap">
-          <button id="btn-submit-drawing" type="button" class="btn-ink w-full py-3 rounded-xl bg-emerald-400 text-slate-950 font-black text-base">
+        <div class="pr-1.5 pb-1.5">
+          <button id="btn-submit-drawing" type="button" class="neo-btn w-full py-3.5 bg-[#20c997] text-white font-black text-base">
             送出作品
           </button>
         </div>
 
-        <div id="draw-submitted-banner" class="hidden text-center text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-300 rounded-xl py-2">
+        <div id="draw-submitted-banner" class="hidden neo-card bg-emerald-50 p-3 text-center text-sm font-black text-emerald-800">
           作品已送出！等待其他畫家完成（<span id="draw-done-count">0</span>/<span id="draw-total-drawers">0</span>）
         </div>
       </div>
@@ -228,79 +297,77 @@
 
     <!-- REVEAL & GUESS VIEW -->
     <section id="view-reveal" class="hidden space-y-3">
-      <div class="bg-white border-2 border-slate-900 rounded-2xl p-3 flex items-center justify-between">
-        <div class="text-xs font-bold text-slate-600">
-          揭曉進度：<span id="reveal-progress" class="text-slate-900 font-black">1 / 1</span>
+      <div class="neo-card p-3 flex items-center justify-between">
+        <div class="text-xs font-black text-slate-700">
+          揭曉進度：<span id="reveal-progress" class="text-slate-900">1 / 1</span>
         </div>
-        <div id="reveal-status-pill" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-amber-200 text-slate-900">目前猜題中</div>
+        <div id="reveal-status-pill" class="text-[11px] font-black px-3 py-0.5 rounded-full border-2 border-slate-800 bg-amber-300 text-slate-900">
+          目前猜題中
+        </div>
       </div>
 
       <canvas id="reveal-canvas" width="600" height="600" class="draw-pad"></canvas>
 
-      <div class="flex items-center justify-between text-xs font-bold text-slate-700 px-1">
+      <div class="flex items-center justify-between text-xs font-black text-slate-800 px-1">
         <span>畫家：<span id="reveal-drawer-name">---</span></span>
         <span>筆畫數：<span id="reveal-stroke-count">0</span></span>
       </div>
 
-      <!-- REVIEW PREVIOUS MISSED DRAWINGS -->
       <div id="reveal-review-bar" class="hidden space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <button id="btn-prev-drawing" type="button" class="flex-1 py-2 rounded-xl border-2 border-slate-900 bg-white text-xs font-black">← 上一張</button>
-          <button id="btn-next-drawing" type="button" class="flex-1 py-2 rounded-xl border-2 border-slate-900 bg-white text-xs font-black">下一張 →</button>
+        <div class="flex items-center gap-2">
+          <button id="btn-prev-drawing" type="button" class="neo-btn flex-1 py-2 bg-white text-xs font-black">← 上一張</button>
+          <button id="btn-next-drawing" type="button" class="neo-btn flex-1 py-2 bg-white text-xs font-black">下一張 →</button>
         </div>
         <div id="reveal-thumbs" class="flex gap-2 overflow-x-auto pb-1"></div>
       </div>
 
-      <!-- LATEST GUESS DISPLAY -->
-      <div id="latest-guess-box" class="hidden bg-amber-50 border-2 border-amber-400 rounded-xl px-3 py-2 text-center">
-        <div class="text-[11px] font-bold text-amber-800">估題者最新猜答</div>
+      <div id="latest-guess-box" class="hidden neo-card bg-amber-100 p-3 text-center">
+        <div class="text-[11px] font-black text-amber-900">估題者最新猜答</div>
         <div id="latest-guess-text" class="text-lg font-black text-slate-900"></div>
       </div>
 
-      <!-- GUESSER INPUT -->
-      <div id="guesser-input-panel" class="hidden bg-white border-2 border-slate-900 rounded-2xl p-3 space-y-2">
-        <input id="input-guess" type="text" maxlength="10" placeholder="輸入你的猜測…" class="w-full px-3 py-2.5 text-base min-w-0" />
-        <div class="shadow-wrap">
-          <button id="btn-submit-guess" type="button" class="btn-ink w-full py-2.5 rounded-xl bg-sky-400 text-slate-950 font-black text-sm">送出猜答</button>
+      <div id="guesser-input-panel" class="hidden neo-card p-3.5 space-y-2.5">
+        <input id="input-guess" type="text" maxlength="10" placeholder="輸入你的猜測…" class="w-full px-4 py-3 text-base font-bold min-w-0" />
+        <div class="pr-1.5 pb-1.5">
+          <button id="btn-submit-guess" type="button" class="neo-btn w-full py-3 bg-sky-400 text-slate-950 font-black text-sm">送出猜答</button>
         </div>
       </div>
 
-      <!-- JUDGE CONTROLS (HOST OR WORD SETTER) -->
-      <div id="judge-panel" class="hidden grid grid-cols-2 gap-2">
-        <div class="shadow-wrap">
-          <button id="btn-judge-correct" type="button" class="btn-ink w-full py-3 rounded-xl bg-emerald-400 text-slate-950 font-black text-sm">猜對！(+2/+1)</button>
+      <div id="judge-panel" class="hidden grid grid-cols-2 gap-2.5">
+        <div class="pr-1 pb-1">
+          <button id="btn-judge-correct" type="button" class="neo-btn w-full py-3 bg-[#20c997] text-white font-black text-sm">猜對！(+2/+1)</button>
         </div>
-        <div class="shadow-wrap">
-          <button id="btn-judge-wrong" type="button" class="btn-ink w-full py-3 rounded-xl bg-rose-400 text-slate-950 font-black text-sm">猜錯／下一張</button>
+        <div class="pr-1 pb-1">
+          <button id="btn-judge-wrong" type="button" class="neo-btn w-full py-3 bg-[#ff6b6b] text-white font-black text-sm">猜錯／下一張</button>
         </div>
       </div>
     </section>
 
     <!-- ROUND SUMMARY VIEW -->
     <section id="view-summary" class="hidden space-y-4">
-      <div class="bg-white border-2 border-slate-900 rounded-2xl p-4 text-center space-y-1">
+      <div class="neo-card p-4 text-center space-y-1">
         <div id="summary-result-title" class="text-xl font-black text-slate-900">本回合結束</div>
-        <div class="text-sm font-bold text-slate-700">正確答案：<span id="summary-word" class="text-emerald-700 text-lg"></span></div>
+        <div class="text-sm font-black text-slate-700">正確答案：<span id="summary-word" class="text-emerald-700 text-lg"></span></div>
       </div>
 
       <div id="summary-gallery" class="grid grid-cols-2 gap-3"></div>
 
-      <div class="shadow-wrap">
-        <button id="btn-next-round" type="button" class="hidden btn-ink w-full py-3 rounded-xl bg-emerald-400 text-slate-950 font-black text-base">
+      <div class="pr-1.5 pb-1.5">
+        <button id="btn-next-round" type="button" class="hidden neo-btn w-full py-3.5 bg-[#20c997] text-white font-black text-base">
           進入下一回合
         </button>
       </div>
-      <div id="summary-wait-host" class="hidden text-center text-sm font-bold text-slate-600">等待房主進入下一回合…</div>
+      <div id="summary-wait-host" class="hidden neo-card p-3 text-center text-sm font-black text-slate-600">等待房主進入下一回合…</div>
     </section>
 
     <!-- FINAL PODIUM VIEW -->
     <section id="view-final" class="hidden space-y-4">
-      <div class="bg-white border-2 border-slate-900 rounded-2xl p-4 text-center">
+      <div class="neo-card p-4 text-center">
         <h2 class="text-2xl font-black text-slate-900">最終排行榜</h2>
       </div>
-      <div id="final-leaderboard" class="space-y-2"></div>
-      <div class="shadow-wrap">
-        <button id="btn-back-lobby" type="button" class="hidden btn-ink w-full py-3 rounded-xl bg-sky-400 text-slate-950 font-black text-base">
+      <div id="final-leaderboard" class="space-y-2.5"></div>
+      <div class="pr-1.5 pb-1.5">
+        <button id="btn-back-lobby" type="button" class="hidden neo-btn w-full py-3.5 bg-sky-400 text-slate-950 font-black text-base">
           回到大廳再玩一局
         </button>
       </div>
@@ -310,6 +377,13 @@
   <script>
     (function () {
       const $ = (id) => document.getElementById(id);
+
+      const AVATAR_COLORS = [
+        '#ff6b6b', '#20c997', '#fab005', '#4c6ef5',
+        '#9775fa', '#f06595', '#15aabf', '#20e3b2',
+        '#fd7e14', '#82c91e', '#e03131'
+      ];
+      let selectedColor = AVATAR_COLORS[0];
 
       let myId = 'p_' + Math.random().toString(36).slice(2, 9);
       let myName = '';
@@ -321,15 +395,15 @@
       let bc = null;
 
       let state = {
-        phase: 'home', // home, lobby, prompt, draw, reveal, summary, final
-        players: [], // {id, name, score}
+        phase: 'home',
+        players: [], // {id, name, color, score}
         settings: { rounds: 1, timer: 0 },
         roundIndex: 0,
         totalRounds: 1,
         guesserId: null,
         setterId: null,
         word: '',
-        drawings: [], // {playerId, name, strokes, count, submitted}
+        drawings: [],
         revealIndex: 0,
         viewIndex: 0,
         lastGuess: '',
@@ -346,11 +420,24 @@
       let startPt = null;
       let mySubmitted = false;
 
+      function renderColorPicker() {
+        const picker = $('color-picker');
+        picker.innerHTML = AVATAR_COLORS.map((c, idx) =>
+          `<button type="button" data-color="${c}" aria-label="代表色 ${idx + 1}" class="color-swatch ${c === selectedColor ? 'selected' : ''}" style="background:${c}"></button>`
+        ).join('');
+        picker.querySelectorAll('.color-swatch').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedColor = btn.getAttribute('data-color');
+            renderColorPicker();
+          });
+        });
+      }
+
       function setConnBadge(text, ok) {
         const b = $('conn-badge');
         b.textContent = text;
-        b.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full ' +
-          (ok ? 'bg-emerald-200 text-emerald-900' : 'bg-slate-200 text-slate-700');
+        b.className = 'text-[11px] font-black px-2.5 py-1 rounded-full border-2 border-slate-800 flex-shrink-0 ' +
+          (ok ? 'bg-emerald-200 text-slate-900' : 'bg-white text-slate-800');
       }
 
       function showView(viewId) {
@@ -383,7 +470,6 @@
           try { if (conn.open) conn.send(payload); } catch (e) {}
         });
         try { if (bc) bc.postMessage(payload); } catch (e) {}
-        try { localStorage.setItem('pikto_state_' + roomCode, JSON.stringify(payload)); } catch (e) {}
         render();
       }
 
@@ -411,7 +497,7 @@
         roomCode = genRoomCode();
         state = {
           phase: 'lobby',
-          players: [{ id: myId, name: myName, score: 0 }],
+          players: [{ id: myId, name: myName, color: selectedColor, score: 0 }],
           settings: { rounds: 1, timer: 0 },
           roundIndex: 0,
           totalRounds: 1,
@@ -430,13 +516,14 @@
         initBroadcast(roomCode);
         try {
           peer = new Peer('pikto-hk-' + roomCode);
-          peer.on('open', () => setConnBadge('連線就緒', true));
+          peer.on('open', () => {
+            setConnBadge('連線就緒', true);
+            $('conn-subtitle').textContent = '房號 ' + roomCode + ' 已開啟';
+          });
           peer.on('connection', (conn) => {
             conn.on('data', (data) => handleMessage(data, conn));
             conn.on('close', () => {
-              if (conn.playerId) {
-                delete clientConns[conn.playerId];
-              }
+              if (conn.playerId) delete clientConns[conn.playerId];
             });
           });
           peer.on('error', () => setConnBadge('本機同步', false));
@@ -465,7 +552,7 @@
             hostConn = peer.connect('pikto-hk-' + roomCode);
             hostConn.on('open', () => {
               setConnBadge('已連線', true);
-              hostConn.send({ type: 'JOIN', id: myId, name: myName });
+              hostConn.send({ type: 'JOIN', id: myId, name: myName, color: selectedColor });
             });
             hostConn.on('data', (data) => handleMessage(data, null));
             hostConn.on('error', () => setConnBadge('連線失敗', false));
@@ -473,7 +560,7 @@
           peer.on('error', () => setConnBadge('本機同步', false));
         } catch (e) {}
         setTimeout(() => {
-          sendToHost({ type: 'JOIN', id: myId, name: myName });
+          sendToHost({ type: 'JOIN', id: myId, name: myName, color: selectedColor });
         }, 400);
       }
 
@@ -496,12 +583,11 @@
             clientConns[msg.id] = conn;
           }
           if (!state.players.find(p => p.id === msg.id) && state.players.length < 11) {
-            state.players.push({ id: msg.id, name: msg.name, score: 0 });
+            state.players.push({ id: msg.id, name: msg.name, color: msg.color || '#20c997', score: 0 });
           }
           broadcastState();
         } else if (msg.type === 'SUBMIT_WORD') {
-          if (state.phase !== 'prompt') return;
-          if (!isValidChineseWord(msg.word)) return;
+          if (state.phase !== 'prompt' || !isValidChineseWord(msg.word)) return;
           state.word = msg.word.trim();
           state.phase = 'draw';
           state.drawings = state.players
@@ -558,11 +644,6 @@
             }
           }
           broadcastState();
-        } else if (msg.type === 'VIEW_INDEX') {
-          if (msg.index >= 0 && msg.index <= state.revealIndex) {
-            state.viewIndex = msg.index;
-            broadcastState();
-          }
         }
       }
 
@@ -630,9 +711,7 @@
         const el = $('qrcode');
         el.innerHTML = '';
         const url = location.href.split('?')[0] + '?room=' + roomCode;
-        try {
-          new QRCode(el, { text: url, width: 140, height: 140 });
-        } catch (e) {}
+        try { new QRCode(el, { text: url, width: 140, height: 140 }); } catch (e) {}
       }
 
       function drawStrokesToCanvas(canvas, strokes, preview) {
@@ -643,7 +722,6 @@
         ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 6;
         ctx.lineCap = 'round';
-
         const all = preview ? strokes.concat([preview]) : strokes;
         all.forEach(s => {
           ctx.beginPath();
@@ -659,18 +737,18 @@
       }
 
       function render() {
-        if (state.phase === 'home') {
-          showView('view-home');
-          return;
-        }
+        if (state.phase === 'home') return showView('view-home');
         if (state.phase === 'lobby') {
           showView('view-lobby');
           $('lobby-room-code').textContent = roomCode;
           $('lobby-player-count').textContent = state.players.length;
           $('lobby-players').innerHTML = state.players.map((p, i) =>
-            `<li class="flex justify-between items-center bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5">
-              <span class="font-bold">${p.name} ${i === 0 ? '👑' : ''}</span>
-              <span class="text-xs font-bold text-slate-500">${p.score} 分</span>
+            `<li class="flex justify-between items-center bg-slate-50 border-2 border-slate-800 rounded-xl px-3 py-2">
+              <span class="font-black flex items-center gap-2">
+                <span class="inline-block w-3.5 h-3.5 rounded-full border-2 border-slate-800" style="background:${p.color || '#20c997'}"></span>
+                ${p.name} ${i === 0 ? '👑' : ''}
+              </span>
+              <span class="text-xs font-black text-slate-600">${p.score} 分</span>
             </li>`
           ).join('');
           $('host-settings-panel').classList.toggle('hidden', !isHost);
@@ -730,8 +808,8 @@
           const isCurrent = idx === state.revealIndex;
           const pill = $('reveal-status-pill');
           pill.textContent = isCurrent ? '目前猜題中' : '已猜錯（回看）';
-          pill.className = 'text-[11px] font-black px-2.5 py-0.5 rounded-full ' +
-            (isCurrent ? 'bg-amber-200 text-slate-900' : 'bg-rose-200 text-rose-900');
+          pill.className = 'text-[11px] font-black px-3 py-0.5 rounded-full border-2 border-slate-800 ' +
+            (isCurrent ? 'bg-amber-300 text-slate-900' : 'bg-rose-200 text-rose-900');
 
           const showReview = state.revealIndex >= 1;
           $('reveal-review-bar').classList.toggle('hidden', !showReview);
@@ -739,20 +817,14 @@
             $('btn-prev-drawing').disabled = idx <= 0;
             $('btn-next-drawing').disabled = idx >= state.revealIndex;
             $('reveal-thumbs').innerHTML = state.drawings.slice(0, state.revealIndex + 1).map((item, i) =>
-              `<button type="button" data-idx="${i}" class="thumb-btn flex-shrink-0 px-3 py-1.5 rounded-lg border-2 text-xs font-bold ${i === idx ? 'border-slate-900 bg-amber-300' : 'border-slate-300 bg-white'}">
+              `<button type="button" data-idx="${i}" class="thumb-btn flex-shrink-0 px-3 py-1.5 rounded-xl border-2 border-slate-800 text-xs font-black ${i === idx ? 'bg-amber-300' : 'bg-white'}">
                 #${i + 1} ${i < state.revealIndex ? '✗' : '●'}
               </button>`
             ).join('');
             document.querySelectorAll('.thumb-btn').forEach(btn => {
               btn.addEventListener('click', () => {
-                const target = Number(btn.getAttribute('data-idx'));
-                if (isHost) {
-                  state.viewIndex = target;
-                  broadcastState();
-                } else {
-                  state.viewIndex = target;
-                  render();
-                }
+                state.viewIndex = Number(btn.getAttribute('data-idx'));
+                render();
               });
             });
           }
@@ -771,9 +843,9 @@
           $('summary-word').textContent = state.word;
           $('summary-result-title').textContent = state.winnerId ? '猜對了！' : '無人猜中';
           $('summary-gallery').innerHTML = state.drawings.map(d =>
-            `<div class="bg-white border-2 ${d.playerId === state.winnerId ? 'border-emerald-500' : 'border-slate-900'} rounded-xl p-2 space-y-1">
-              <canvas data-gal="${d.playerId}" width="300" height="300" class="w-full aspect-square bg-white border border-slate-200 rounded-lg"></canvas>
-              <div class="flex justify-between text-[11px] font-bold">
+            `<div class="neo-card p-2 space-y-1 ${d.playerId === state.winnerId ? 'bg-emerald-50' : ''}">
+              <canvas data-gal="${d.playerId}" width="300" height="300" class="w-full aspect-square bg-white border-2 border-slate-800 rounded-xl"></canvas>
+              <div class="flex justify-between text-[11px] font-black px-0.5">
                 <span>${d.name}</span><span>${d.count} 筆</span>
               </div>
             </div>`
@@ -790,7 +862,7 @@
           showView('view-final');
           const sorted = [...state.players].sort((a, b) => b.score - a.score);
           $('final-leaderboard').innerHTML = sorted.map((p, i) =>
-            `<div class="flex items-center justify-between bg-white border-2 border-slate-900 rounded-xl px-4 py-3">
+            `<div class="neo-card flex items-center justify-between px-4 py-3">
               <div class="font-black">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '#' + (i+1)} ${p.name}</div>
               <div class="text-lg font-black text-emerald-600">${p.score} 分</div>
             </div>`
@@ -863,7 +935,7 @@
         $('word-validation-msg').textContent = ok
           ? `符合規定：${val.length} / 10 個中文字`
           : `請輸入 1 至 10 個中文字（目前：${val.length} 字）`;
-        $('word-validation-msg').className = 'text-xs font-bold ' + (ok ? 'text-emerald-600' : 'text-rose-600');
+        $('word-validation-msg').className = 'text-xs font-bold ' + (ok ? 'text-emerald-700' : 'text-rose-600');
       });
 
       $('btn-submit-word').addEventListener('click', () => {
@@ -874,13 +946,13 @@
 
       $('tool-line').addEventListener('click', () => {
         currentTool = 'line';
-        $('tool-line').className = 'py-2.5 rounded-xl border-2 border-slate-900 bg-slate-900 text-white';
-        $('tool-circle').className = 'py-2.5 rounded-xl border-2 border-slate-900 bg-white text-slate-900';
+        $('tool-line').className = 'neo-btn py-2.5 bg-slate-900 text-white';
+        $('tool-circle').className = 'neo-btn py-2.5 bg-white text-slate-900';
       });
       $('tool-circle').addEventListener('click', () => {
         currentTool = 'circle';
-        $('tool-circle').className = 'py-2.5 rounded-xl border-2 border-slate-900 bg-slate-900 text-white';
-        $('tool-line').className = 'py-2.5 rounded-xl border-2 border-slate-900 bg-white text-slate-900';
+        $('tool-circle').className = 'neo-btn py-2.5 bg-slate-900 text-white';
+        $('tool-line').className = 'neo-btn py-2.5 bg-white text-slate-900';
       });
       $('btn-undo').addEventListener('click', () => {
         if (mySubmitted) return;
@@ -936,13 +1008,13 @@
         broadcastState();
       });
 
-      // Auto-fill room code from URL query (?room=1234)
       const params = new URLSearchParams(location.search);
       const qRoom = params.get('room');
       if (qRoom && /^\d{4}$/.test(qRoom)) {
         $('input-room-code').value = qRoom;
       }
 
+      renderColorPicker();
       render();
     })();
   </script>
